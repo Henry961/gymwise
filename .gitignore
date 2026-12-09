@@ -14,6 +14,7 @@ dist/
 # Variables de entorno y backups locales
 .env
 .env.*
+!.env.example
 gymwise_backup.sql
 
 # Archivos del sistema operativo
