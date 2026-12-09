@@ -23,11 +23,11 @@ public class JWTValidate {
 
     }
 
-    public static Claims JWTValid(HttpServletRequest httpServletRequest) {
+    public static Claims JWTValid(HttpServletRequest httpServletRequest, String secretKey) {
 
         String jwtToken = httpServletRequest.getHeader(HEADER_AUTHORIZATION).replace(TOKEN_BEARER_PREFIX, "");
 
-        return Jwts.parserBuilder().setSigningKey(getSignedKey(SUPER_SECRET_KEY)).build().parseClaimsJws(jwtToken)
+        return Jwts.parserBuilder().setSigningKey(getSignedKey(secretKey)).build().parseClaimsJws(jwtToken)
                 .getBody();
 
     }

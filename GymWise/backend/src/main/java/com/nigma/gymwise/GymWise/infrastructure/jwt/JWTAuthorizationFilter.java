@@ -9,6 +9,7 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -23,9 +24,13 @@ import java.io.IOException;
 public class JWTAuthorizationFilter extends OncePerRequestFilter {
 
     private final CustomUserDetailService customUserDetailService;
+    private final String jwtSecretKey;
 
-    public JWTAuthorizationFilter(CustomUserDetailService customUserDetailService) {
+    public JWTAuthorizationFilter(
+            CustomUserDetailService customUserDetailService,
+            @Value("${jwt.secret-key:}") String jwtSecretKey) {
         this.customUserDetailService = customUserDetailService;
+        this.jwtSecretKey = jwtSecretKey;
     }
 
     @Override
@@ -42,7 +47,7 @@ public class JWTAuthorizationFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         try {
             if (tokenExists(request, response)) {
-                Claims claims = JWTValid(request);
+                Claims claims = JWTValid(request, jwtSecretKey);
                 if (claims.get("authorities") != null) {
                     setAuthentication(claims, customUserDetailService);
                 } else {

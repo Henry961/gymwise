@@ -3,6 +3,7 @@ package com.nigma.gymwise.GymWise.infrastructure.jwt;
 import io.jsonwebtoken.JwtBuilder;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -14,6 +15,12 @@ import java.util.stream.Collectors;
 
 @Service
 public class JWTGenerator {
+
+    private final String jwtSecretKey;
+
+    public JWTGenerator(@Value("${jwt.secret-key:}") String jwtSecretKey) {
+        this.jwtSecretKey = jwtSecretKey;
+    }
 
     public String getToken(String username, String name, String urlImg) {
         return getToken(username, name, urlImg, null);
@@ -42,7 +49,7 @@ public class JWTGenerator {
         String token = builder
                 .setIssuedAt(new Date(System.currentTimeMillis()))
                 .setExpiration(new Date(System.currentTimeMillis() + Constants.TOKEN_EXPIRATION_TIME))
-                .signWith(Constants.getSignedKey(Constants.SUPER_SECRET_KEY), SignatureAlgorithm.HS512).compact();
+                .signWith(Constants.getSignedKey(jwtSecretKey), SignatureAlgorithm.HS512).compact();
 
         return "Bearer " + token;
     }
