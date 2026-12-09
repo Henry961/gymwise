@@ -1,0 +1,102 @@
+:host {
+  display: block;
+  height: 100%;
+}
+
+.stat-card {
+  height: 100%;
+  box-sizing: border-box;
+  padding: 1.5rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 1.25rem;
+  position: relative;
+  overflow: hidden;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+  
+  &:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 15px 25px -5px rgba(0, 0, 0, 0.6);
+  }
+  
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 4px;
+    height: 100%;
+    background: linear-gradient(to bottom, var(--accent-primary), var(--accent-secondary));
+    opacity: 0.5;
+  }
+  
+  .stat-icon-wrapper {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.75rem;
+    
+    &.primary {
+      background: rgba(99, 102, 241, 0.1);
+      color: var(--accent-primary);
+    }
+    &.success {
+      background: rgba(16, 185, 129, 0.1);
+      color: var(--accent-success);
+    }
+    &.warning {
+      background: rgba(245, 158, 11, 0.1);
+      color: var(--accent-warning);
+    }
+    &.danger {
+      background: rgba(239, 68, 68, 0.1);
+      color: var(--accent-danger);
+    }
+  }
+  
+  .stat-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    
+    .stat-label {
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      margin-bottom: 0.1rem;
+    }
+    
+    .stat-value {
+      font-size: 1.8rem;
+      font-weight: 700;
+      margin-bottom: 0.2rem;
+      display: flex;
+      align-items: baseline;
+      gap: 0.5rem;
+    }
+    
+    .stat-trend {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      font-size: 0.8rem;
+      font-weight: 500;
+      
+      span.material-symbols-outlined {
+        font-size: 1rem;
+      }
+      
+      &.positive {
+        color: var(--accent-success);
+      }
+      &.neutral {
+        color: var(--text-secondary);
+      }
+      &.negative {
+        color: var(--accent-danger);
+      }
+    }
+  }
+}

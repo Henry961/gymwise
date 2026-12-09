@@ -1,0 +1,374 @@
+<div class="landing-container">
+  <!-- Navbar -->
+  <nav class="landing-nav">
+    <div class="logo">
+      <span class="material-symbols-outlined logo-icon text-gradient">fitness_center</span>
+      <h1 class="text-gradient">GymWise</h1>
+    </div>
+    <ul class="nav-links">
+      <li><a href="#features">Ecosistema</a></li>
+      <li><a href="#pricing">Membresías</a></li>
+    </ul>
+    <button class="btn-outline login-btn" (click)="openLoginModal()">Iniciar Sesión</button>
+  </nav>
+
+  <!-- Hero Section -->
+  <section class="hero-section">
+    <div class="hero-content">
+      <div class="hero-left">
+        <h1 class="hero-title">Transforma tu Cuerpo, Eleva tu Rendimiento</h1>
+        <p class="hero-subtitle">Únete a la comunidad fitness más avanzada. Entrena con máquinas de última generación, rutinas diseñadas por Inteligencia Artificial, entrenadores 1-a-1 y clases grupales dinámicas.</p>
+        <button class="btn-primary cta-btn" (click)="openLoginModal()">Comenzar Ahora &rarr;</button>
+        
+        <div class="social-proof">
+          <div class="avatars">
+            <img src="https://i.pravatar.cc/100?img=1" alt="User" class="avatar-sm">
+            <img src="https://i.pravatar.cc/100?img=2" alt="User" class="avatar-sm">
+            <img src="https://i.pravatar.cc/100?img=3" alt="User" class="avatar-sm">
+            <img src="https://i.pravatar.cc/100?img=4" alt="User" class="avatar-sm">
+          </div>
+          <div class="rating-text">
+            <span class="stars">★★★★★</span>
+            <span class="text">4.9/5 - Respaldado por nuestra comunidad de socios activos</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-right">
+        <div class="image-glow"></div>
+        <img src="assets/images/hero-dashboard.jpg" alt="GymWise Interface" class="hero-image">
+      </div>
+    </div>
+  </section>
+
+  <!-- Features Section -->
+  <section id="features" class="features-section">
+    <h2 class="section-title">Todo lo que Necesitas para Superarte</h2>
+    <div class="features-grid">
+      <div class="feature-card glass-panel" (click)="openFeature('machines')" style="cursor: pointer;">
+        <span class="material-symbols-outlined feature-icon text-gradient">fitness_center</span>
+        <h3>Máquinas de Última Generación</h3>
+        <p>Equipamiento biomecánico con monitoreo operativo en tiempo real para maximizar tus ganancias y prevenir lesiones.</p>
+      </div>
+      <div class="feature-card glass-panel" (click)="openFeature('trainers')" style="cursor: pointer;">
+        <span class="material-symbols-outlined feature-icon text-gradient">sports_gymnastics</span>
+        <h3>Entrenadores & Inteligencia Artificial</h3>
+        <p>Coaches certificados para sesiones VIP 1-a-1 y rutinas de 4 semanas adaptadas a tu biometría con Inteligencia Artificial.</p>
+      </div>
+      <div class="feature-card glass-panel" (click)="openFeature('classes')" style="cursor: pointer;">
+        <span class="material-symbols-outlined feature-icon text-gradient">celebration</span>
+        <h3>Clases Grupales Dinámicas</h3>
+        <p>Desde CrossFit, Zumba y Spinning hasta Yoga y Pilates Core, reserva tu cupo en tiempo real desde la plataforma.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pricing Section -->
+  <section id="pricing" class="pricing-section">
+    <h2 class="section-title">Planes de Membresía</h2>
+    <div class="pricing-grid">
+      <div class="pricing-card glass-panel">
+        <h3>Plan General</h3>
+        <div class="price"><span>$</span>70k<span>/mes</span></div>
+        <ul class="perks">
+          <li>Acceso ilimitado a máquinas y peso libre</li>
+          <li>Inscripción a todas las clases grupales</li>
+          <li>Rutina mensual generada con Inteligencia Artificial</li>
+        </ul>
+        <button class="btn-secondary" (click)="openLoginModal('register')">Elegir Plan</button>
+      </div>
+      <div class="pricing-card glass-panel premium">
+        <h3>Plan Personalizado</h3>
+        <div class="price"><span>$</span>120k<span>/mes</span></div>
+        <ul class="perks">
+          <li>Todo lo incluido en el Plan General</li>
+          <li>Agenda de Entrenador Personal 1-a-1</li>
+          <li>Seguimiento biométrico y antropométrico</li>
+        </ul>
+        <button class="btn-primary" (click)="openLoginModal('register')">Elegir Plan</button>
+      </div>
+      <div class="pricing-card glass-panel">
+        <h3>Plan VIP Anual</h3>
+        <div class="price"><span>$</span>650k<span>/año</span></div>
+        <ul class="perks">
+          <li>Acceso total 365 días + Coach 1-a-1</li>
+          <li>Ahorro de más del 50% anual</li>
+          <li>Prioridad en reserva de clases y eventos</li>
+        </ul>
+        <button class="btn-secondary" (click)="openLoginModal('register')">Elegir Plan</button>
+      </div>
+    </div>
+  </section>
+
+  <footer class="landing-footer">
+    <p>&copy; 2026 GymWise &bull; Sistema Inteligente de Gestión Deportiva. Todos los derechos reservados.</p>
+  </footer>
+</div>
+
+<!-- Auth Modal Overlay -->
+<div class="modal-overlay" *ngIf="showLoginModal()" (click)="closeLoginModal()">
+  <div class="login-modal-content glass-panel" [class.register-mode]="!isLoginMode()" (click)="$event.stopPropagation()">
+    <button class="close-modal-btn" (click)="closeLoginModal()">
+      <span class="material-symbols-outlined">close</span>
+    </button>
+    
+    <div class="login-header">
+      <div class="logo">
+        <span class="material-symbols-outlined logo-icon text-gradient">fitness_center</span>
+        <h2 class="text-gradient">GymWise</h2>
+      </div>
+      <p class="subtitle">{{ isLoginMode() ? '¡Bienvenido! Inicia sesión en tu cuenta.' : '¡Únete a GymWise! Crea tu cuenta de socio hoy.' }}</p>
+      
+      <div class="auth-tabs">
+        <button class="tab-btn" [class.active]="isLoginMode()" (click)="isLoginMode.set(true)">Iniciar Sesión</button>
+        <button class="tab-btn" [class.active]="!isLoginMode()" (click)="isLoginMode.set(false)">Registrarse</button>
+      </div>
+    </div>
+
+    <div class="error-message" *ngIf="errorMessage()" [class.success]="errorMessage()?.includes('exitoso')">
+      <span class="material-symbols-outlined">{{ errorMessage()?.includes('exitoso') ? 'check_circle' : 'error' }}</span>
+      {{ errorMessage() }}
+    </div>
+
+    <!-- Login Form -->
+    <form *ngIf="isLoginMode()" [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-form">
+      <div class="form-group">
+        <label for="username">Documento o Correo Electrónico</label>
+        <div class="input-wrapper" [class.is-invalid]="loginForm.get('username')?.invalid && loginForm.get('username')?.touched">
+          <span class="material-symbols-outlined">person</span>
+          <input type="text" id="username" formControlName="username" placeholder="Ingresa tu documento o correo">
+        </div>
+        <small class="field-error" *ngIf="loginForm.get('username')?.invalid && loginForm.get('username')?.touched">
+          El usuario o documento es requerido.
+        </small>
+      </div>
+
+      <div class="form-group">
+        <label for="password">Contraseña</label>
+        <div class="input-wrapper" [class.is-invalid]="loginForm.get('password')?.invalid && loginForm.get('password')?.touched">
+          <span class="material-symbols-outlined">lock</span>
+          <input [type]="showPassword() ? 'text' : 'password'" id="password" formControlName="password" placeholder="Ingresa tu contraseña" class="has-toggle">
+          <button type="button" class="password-toggle-btn" (click)="togglePasswordVisibility()" [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+            <span class="material-symbols-outlined">{{ showPassword() ? 'visibility_off' : 'visibility' }}</span>
+          </button>
+        </div>
+        <small class="field-error" *ngIf="loginForm.get('password')?.invalid && loginForm.get('password')?.touched">
+          La contraseña es requerida.
+        </small>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn-primary" [disabled]="loginForm.invalid || isLoading()">
+          <span class="material-symbols-outlined" *ngIf="isLoading()">sync</span>
+          {{ isLoading() ? 'Iniciando sesión...' : 'Iniciar Sesión' }}
+        </button>
+      </div>
+
+      <!-- Demo Role Quick Access -->
+      <div class="demo-roles-box">
+        <span class="demo-label">Acceso Rápido Demo (1-Click):</span>
+        <div class="demo-buttons">
+          <button type="button" class="demo-btn admin" (click)="quickDemoLogin('b@b.bb')">
+            <span class="material-symbols-outlined">shield_person</span> Admin
+          </button>
+          <button type="button" class="demo-btn trainer" (click)="quickDemoLogin('makoto@gmail.com')">
+            <span class="material-symbols-outlined">sports_gymnastics</span> Entrenador
+          </button>
+          <button type="button" class="demo-btn client" (click)="quickDemoLogin('z@z.zz')">
+            <span class="material-symbols-outlined">person</span> Socio
+          </button>
+        </div>
+      </div>
+    </form>
+
+    <!-- Register Form -->
+    <form *ngIf="!isLoginMode()" [formGroup]="registerForm" (ngSubmit)="onSubmit()" class="login-form scrollable-form">
+      <div class="register-grid">
+        <div class="form-group">
+          <label for="nameUser">Nombres</label>
+          <div class="input-wrapper" [class.is-invalid]="registerForm.get('nameUser')?.invalid && registerForm.get('nameUser')?.touched">
+            <span class="material-symbols-outlined">person</span>
+            <input type="text" id="nameUser" formControlName="nameUser" placeholder="Tus nombres" (input)="onLetterInput($event, 'nameUser')">
+          </div>
+          <small class="field-error" *ngIf="registerForm.get('nameUser')?.invalid && registerForm.get('nameUser')?.touched">
+            <span *ngIf="registerForm.get('nameUser')?.errors?.['required']">El nombre es requerido.</span>
+            <span *ngIf="registerForm.get('nameUser')?.errors?.['pattern']">Solo se permiten letras.</span>
+          </small>
+        </div>
+
+        <div class="form-group">
+          <label for="lastName">Apellidos</label>
+          <div class="input-wrapper" [class.is-invalid]="registerForm.get('lastName')?.invalid && registerForm.get('lastName')?.touched">
+            <span class="material-symbols-outlined">person</span>
+            <input type="text" id="lastName" formControlName="lastName" placeholder="Tus apellidos" (input)="onLetterInput($event, 'lastName')">
+          </div>
+          <small class="field-error" *ngIf="registerForm.get('lastName')?.invalid && registerForm.get('lastName')?.touched">
+            <span *ngIf="registerForm.get('lastName')?.errors?.['required']">El apellido es requerido.</span>
+            <span *ngIf="registerForm.get('lastName')?.errors?.['pattern']">Solo se permiten letras.</span>
+          </small>
+        </div>
+
+        <div class="form-group">
+          <label for="nDocument">Número de Documento</label>
+          <div class="input-wrapper" [class.is-invalid]="registerForm.get('nDocument')?.invalid && registerForm.get('nDocument')?.touched">
+            <span class="material-symbols-outlined">badge</span>
+            <input type="text" id="nDocument" formControlName="nDocument" placeholder="Ej. 1020304050" (input)="onNumberInput($event, 'nDocument')">
+          </div>
+          <small class="field-error" *ngIf="registerForm.get('nDocument')?.invalid && registerForm.get('nDocument')?.touched">
+            <span *ngIf="registerForm.get('nDocument')?.errors?.['required']">El documento es requerido.</span>
+            <span *ngIf="registerForm.get('nDocument')?.errors?.['pattern']">Solo números permitidos.</span>
+            <span *ngIf="registerForm.get('nDocument')?.errors?.['minlength']">Mínimo 6 dígitos.</span>
+            <span *ngIf="registerForm.get('nDocument')?.errors?.['maxlength']">Máximo 15 dígitos.</span>
+          </small>
+        </div>
+
+        <div class="form-group">
+          <label for="phoneNumber">Teléfono / Celular</label>
+          <div class="input-wrapper" [class.is-invalid]="registerForm.get('phoneNumber')?.invalid && registerForm.get('phoneNumber')?.touched">
+            <span class="material-symbols-outlined">phone</span>
+            <input type="text" id="phoneNumber" formControlName="phoneNumber" placeholder="Ej. 3001234567" (input)="onNumberInput($event, 'phoneNumber')">
+          </div>
+          <small class="field-error" *ngIf="registerForm.get('phoneNumber')?.invalid && registerForm.get('phoneNumber')?.touched">
+            <span *ngIf="registerForm.get('phoneNumber')?.errors?.['required']">El teléfono es requerido.</span>
+            <span *ngIf="registerForm.get('phoneNumber')?.errors?.['pattern']">Solo números permitidos.</span>
+            <span *ngIf="registerForm.get('phoneNumber')?.errors?.['minlength']">Mínimo 10 dígitos.</span>
+            <span *ngIf="registerForm.get('phoneNumber')?.errors?.['maxlength']">Máximo 15 dígitos.</span>
+          </small>
+        </div>
+
+        <div class="form-group col-span-2">
+          <label for="email">Correo Electrónico</label>
+          <div class="input-wrapper" [class.is-invalid]="registerForm.get('email')?.invalid && registerForm.get('email')?.touched">
+            <span class="material-symbols-outlined">email</span>
+            <input type="email" id="email" formControlName="email" placeholder="correo@ejemplo.com">
+          </div>
+          <small class="field-error" *ngIf="registerForm.get('email')?.invalid && registerForm.get('email')?.touched">
+            <span *ngIf="registerForm.get('email')?.errors?.['required']">El correo es requerido.</span>
+            <span *ngIf="registerForm.get('email')?.errors?.['pattern']">Ingresa un correo electrónico válido.</span>
+          </small>
+        </div>
+
+        <div class="form-group">
+          <label for="birthdate">Fecha de Nacimiento</label>
+          <div class="input-wrapper" [class.is-invalid]="registerForm.get('birthdate')?.invalid && registerForm.get('birthdate')?.touched">
+            <span class="material-symbols-outlined">calendar_today</span>
+            <input type="date" id="birthdate" formControlName="birthdate">
+          </div>
+          <small class="field-error" *ngIf="registerForm.get('birthdate')?.invalid && registerForm.get('birthdate')?.touched">
+            <span *ngIf="registerForm.get('birthdate')?.errors?.['required']">La fecha de nacimiento es requerida.</span>
+            <span *ngIf="registerForm.get('birthdate')?.errors?.['minAge']">Debes tener al menos 13 años.</span>
+          </small>
+        </div>
+
+        <div class="form-group">
+          <label for="gender">Género</label>
+          <div class="input-wrapper" [class.is-invalid]="registerForm.get('gender')?.invalid && registerForm.get('gender')?.touched">
+            <span class="material-symbols-outlined">wc</span>
+            <select id="gender" formControlName="gender">
+              <option value="" disabled selected>Seleccionar género</option>
+              <option value="Masculino">Masculino</option>
+              <option value="Femenino">Femenino</option>
+            </select>
+          </div>
+          <small class="field-error" *ngIf="registerForm.get('gender')?.invalid && registerForm.get('gender')?.touched">
+            <span *ngIf="registerForm.get('gender')?.errors?.['required']">El género es requerido.</span>
+          </small>
+        </div>
+
+        <div class="form-group">
+          <label>Foto de Perfil (Opcional)</label>
+          <div class="custom-file-upload">
+            <input 
+              type="file" 
+              id="landingUserImageFile" 
+              (change)="onFileSelected($event)" 
+              accept="image/*"
+              class="file-input-hidden">
+            <label 
+              for="landingUserImageFile" 
+              class="file-upload-btn" 
+              [class.has-file]="!!selectedFileName()"
+              [title]="selectedFileName() || 'Seleccionar foto de perfil...'">
+              <span class="material-symbols-outlined file-icon">{{ selectedFileName() ? 'check_circle' : 'cloud_upload' }}</span>
+              <span class="file-label-text">{{ selectedFileName() || 'Seleccionar foto de perfil...' }}</span>
+              <button 
+                type="button" 
+                class="btn-clear-file" 
+                *ngIf="selectedFileName()" 
+                (click)="clearSelectedFile($event)" 
+                title="Quitar archivo">
+                <span class="material-symbols-outlined">close</span>
+              </button>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="reg-password">Contraseña</label>
+          <div class="input-wrapper" [class.is-invalid]="registerForm.get('passwordUser')?.invalid && registerForm.get('passwordUser')?.touched">
+            <span class="material-symbols-outlined">lock</span>
+            <input [type]="showRegisterPassword() ? 'text' : 'password'" id="reg-password" formControlName="passwordUser" placeholder="Mínimo 6 caracteres" class="has-toggle">
+            <button type="button" class="password-toggle-btn" (click)="toggleRegisterPasswordVisibility()" [attr.aria-label]="showRegisterPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+              <span class="material-symbols-outlined">{{ showRegisterPassword() ? 'visibility_off' : 'visibility' }}</span>
+            </button>
+          </div>
+          <small class="field-error" *ngIf="registerForm.get('passwordUser')?.invalid && registerForm.get('passwordUser')?.touched">
+            <span *ngIf="registerForm.get('passwordUser')?.errors?.['required']">La contraseña es requerida.</span>
+            <span *ngIf="registerForm.get('passwordUser')?.errors?.['minlength']">Mínimo 6 caracteres.</span>
+          </small>
+        </div>
+
+        <div class="form-actions col-span-2">
+          <button type="submit" class="btn-primary" [disabled]="registerForm.invalid || isLoading()">
+            <span class="material-symbols-outlined" *ngIf="isLoading()">sync</span>
+            {{ isLoading() ? 'Registrando...' : 'Crear Cuenta' }}
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Feature Modal (Carousel) -->
+<div class="modal-overlay" *ngIf="showFeatureModal()" (click)="showFeatureModal.set(false)">
+  <div class="feature-modal-content glass-panel" (click)="$event.stopPropagation()">
+    <button class="close-btn" (click)="showFeatureModal.set(false)">
+      <span class="material-symbols-outlined">close</span>
+    </button>
+    
+    <div class="carousel-container" *ngIf="activeFeature()">
+      <div class="carousel-header">
+        <h2>{{ featureData[activeFeature()!].title }}</h2>
+      </div>
+      
+      <div class="carousel-body">
+        <button class="carousel-btn prev" (click)="prevSlide()">
+          <span class="material-symbols-outlined">chevron_left</span>
+        </button>
+        
+        <div class="carousel-slide">
+          <img [src]="featureData[activeFeature()!].images[currentCarouselIndex()]" 
+               (error)="handleImageError($event)"
+               alt="Feature Image" 
+               class="carousel-image">
+          <div class="carousel-caption-container">
+            <h3 class="carousel-item-title">{{ featureData[activeFeature()!].names[currentCarouselIndex()] }}</h3>
+            <p class="carousel-caption">{{ featureData[activeFeature()!].descriptions[currentCarouselIndex()] }}</p>
+          </div>
+        </div>
+
+        <button class="carousel-btn next" (click)="nextSlide()">
+          <span class="material-symbols-outlined">chevron_right</span>
+        </button>
+      </div>
+      
+      <div class="carousel-indicators">
+        <span *ngFor="let img of featureData[activeFeature()!].images; let i = index"
+              class="indicator"
+              [class.active]="i === currentCarouselIndex()"
+              (click)="currentCarouselIndex.set(i)">
+        </span>
+      </div>
+    </div>
+  </div>
+</div>

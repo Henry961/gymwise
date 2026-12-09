@@ -1,0 +1,404 @@
+<div class="members-container">
+  <div class="page-header">
+    <div class="header-titles">
+      <h2>Directorio de Socios y Biometría IA</h2>
+      <p class="subtitle" *ngIf="!loading()">
+        Total: <strong>{{ roleCounts().total }}</strong> usuarios registrados
+        <span class="filter-count-info" *ngIf="roleFilter() !== 'ALL' || memberSearch()">
+          &bull; Mostrando: <strong>{{ filteredMembers().length }}</strong> ({{ activeRoleLabel() }})
+        </span>
+      </p>
+    </div>
+    <button class="btn-primary" *ngIf="isAdmin()" (click)="openModal()">
+      <span class="material-symbols-outlined">person_add</span>
+      Registrar Nuevo Socio
+    </button>
+  </div>
+
+  <div class="glass-panel table-container">
+    <div class="filter-toolbar">
+      <div class="search-box">
+        <span class="material-symbols-outlined">search</span>
+        <input 
+          type="text" 
+          placeholder="Buscar socio por nombre, correo o documento..." 
+          [ngModel]="memberSearch()"
+          (ngModelChange)="memberSearch.set($event)"
+        />
+        <button 
+          *ngIf="memberSearch()" 
+          class="clear-search-btn" 
+          (click)="memberSearch.set('')" 
+          title="Limpiar búsqueda">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div class="chip-filters" *ngIf="isAdmin()">
+        <button class="filter-chip" [class.active]="roleFilter() === 'ALL'" (click)="roleFilter.set('ALL')">
+          Todos
+          <span class="chip-count">{{ roleCounts().total }}</span>
+        </button>
+        <button class="filter-chip success" [class.active]="roleFilter() === '3'" (click)="roleFilter.set('3')">
+          <span class="dot"></span> Clientes
+          <span class="chip-count">{{ roleCounts().clients }}</span>
+        </button>
+        <button class="filter-chip warning" [class.active]="roleFilter() === '2'" (click)="roleFilter.set('2')">
+          <span class="dot"></span> Entrenadores
+          <span class="chip-count">{{ roleCounts().trainers }}</span>
+        </button>
+        <button class="filter-chip danger" [class.active]="roleFilter() === '1'" (click)="roleFilter.set('1')">
+          <span class="dot"></span> Administradores
+          <span class="chip-count">{{ roleCounts().admins }}</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th class="th-doc">Documento</th>
+            <th class="th-member">Socio / Usuario</th>
+            <th class="th-birth">Fecha Nacimiento</th>
+            <th class="th-email">Correo Electrónico</th>
+            <th class="th-phone">Teléfono</th>
+            <th class="th-role" *ngIf="isAdmin()">Rol</th>
+            <th class="th-actions">Biometría IA & Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngIf="loading()">
+            <td [attr.colspan]="isAdmin() ? 7 : 6" class="state-cell">Cargando socios...</td>
+          </tr>
+          <tr *ngIf="!loading() && filteredMembers().length === 0">
+            <td [attr.colspan]="isAdmin() ? 7 : 6" class="state-cell">No se encontraron socios que coincidan con la búsqueda.</td>
+          </tr>
+          <tr *ngFor="let member of filteredMembers()" class="member-row">
+            <td class="td-doc">
+              <span class="doc-text">{{ member.nDocument }}</span>
+            </td>
+            <td class="td-member">
+              <div class="member-info">
+                <div class="member-img-wrapper" [class.clickable]="member.urlImg" (click)="member.urlImg ? viewImage(member.urlImg) : null">
+                  <img *ngIf="member.urlImg" [src]="member.urlImg" alt="Avatar" class="avatar-img">
+                  <div *ngIf="!member.urlImg" class="avatar">{{ member.nameUser.charAt(0) }}{{ member.lastName.charAt(0) }}</div>
+                  <div class="expand-overlay" *ngIf="member.urlImg">
+                    <span class="material-symbols-outlined">zoom_in</span>
+                  </div>
+                </div>
+                <div class="name-gender">
+                  <span class="member-name" [title]="member.nameUser + ' ' + member.lastName">
+                    {{ member.nameUser }} {{ member.lastName }}
+                  </span>
+                  <span class="gender-badge" *ngIf="member.gender">{{ member.gender }}</span>
+                </div>
+              </div>
+            </td>
+            <td class="td-birth">
+              <span class="birth-text">{{ member.birthdate | date:'dd/MM/yyyy' }}</span>
+            </td>
+            <td class="td-email">
+              <span class="email-text" [title]="member.email">{{ member.email }}</span>
+            </td>
+            <td class="td-phone">
+              <span class="phone-text">{{ member.phoneNumber }}</span>
+            </td>
+            <td class="td-role" *ngIf="isAdmin()">
+              <span class="role-badge" [ngClass]="'role-' + member.idRol">{{ getRoleName(member.idRol) }}</span>
+            </td>
+            <td class="td-actions">
+              <div class="actions-wrapper">
+                <button
+                  type="button"
+                  class="btn-bio-chip"
+                  *ngIf="!member.idRol || member.idRol === 3"
+                  (click)="openBiometricsDrawer(member)"
+                  title="Ver/Editar Ficha Biométrica y Generar Rutina IA">
+                  <span class="material-symbols-outlined">psychology</span>
+                  <span>Biometría & IA</span>
+                </button>
+                <button
+                  type="button"
+                  class="action-btn checkin"
+                  *ngIf="!member.idRol || member.idRol === 3"
+                  (click)="quickMemberCheckIn(member)"
+                  title="Registrar Check-in de Asistencia hoy">
+                  <span class="material-symbols-outlined">how_to_reg</span>
+                </button>
+                <button *ngIf="isAdmin()" class="action-btn edit" title="Editar usuario" (click)="openModal(member)">
+                  <span class="material-symbols-outlined">edit</span>
+                </button>
+                <button *ngIf="isAdmin()" class="action-btn delete" title="Eliminar usuario" (click)="deleteMember(member.idUser)">
+                  <span class="material-symbols-outlined">delete</span>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Overlay: Crear / Editar Usuario (Admin) -->
+<div class="modal-overlay" *ngIf="showModal()" (click)="closeModal()">
+  <div class="modal-content glass-panel" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>
+        <span class="material-symbols-outlined header-icon">person_add</span>
+        {{ isEditing() ? 'Editar Usuario' : 'Registrar Nuevo Usuario' }}
+      </h3>
+      <button type="button" class="close-btn" (click)="closeModal()">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+    
+    <form [formGroup]="memberForm" (ngSubmit)="saveMember()" class="member-form">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Número de Documento</label>
+          <input type="text" formControlName="nDocument" placeholder="Ej. 1020304050" 
+                 (input)="onNumberInput($event, 'nDocument')"
+                 [class.is-invalid]="memberForm.get('nDocument')?.invalid && memberForm.get('nDocument')?.touched">
+          <small class="field-error" *ngIf="memberForm.get('nDocument')?.invalid && memberForm.get('nDocument')?.touched">
+            <span *ngIf="memberForm.get('nDocument')?.errors?.['required']">Requerido.</span>
+            <span *ngIf="memberForm.get('nDocument')?.errors?.['pattern']">Solo se aceptan números.</span>
+            <span *ngIf="memberForm.get('nDocument')?.errors?.['minlength']">Mínimo 6 caracteres.</span>
+            <span *ngIf="memberForm.get('nDocument')?.errors?.['maxlength']">Máximo 15 caracteres.</span>
+          </small>
+        </div>
+        <div class="form-group">
+          <label>Tipo de Documento</label>
+          <select formControlName="idDocumentType" class="form-select">
+            <option *ngFor="let docType of documentTypes()" [ngValue]="docType.id">
+              {{ docType.typeDocument }} ({{ docType.abbreviation }})
+            </option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Nombres</label>
+          <input type="text" formControlName="nameUser" placeholder="Ej. Carlos Andrés"
+                 (input)="onLetterInput($event, 'nameUser')"
+                 [class.is-invalid]="memberForm.get('nameUser')?.invalid && memberForm.get('nameUser')?.touched">
+          <small class="field-error" *ngIf="memberForm.get('nameUser')?.invalid && memberForm.get('nameUser')?.touched">
+            <span *ngIf="memberForm.get('nameUser')?.errors?.['required']">Requerido.</span>
+            <span *ngIf="memberForm.get('nameUser')?.errors?.['pattern']">Solo se aceptan letras.</span>
+          </small>
+        </div>
+        <div class="form-group">
+          <label>Apellidos</label>
+          <input type="text" formControlName="lastName" placeholder="Ej. Gómez Pérez"
+                 (input)="onLetterInput($event, 'lastName')"
+                 [class.is-invalid]="memberForm.get('lastName')?.invalid && memberForm.get('lastName')?.touched">
+          <small class="field-error" *ngIf="memberForm.get('lastName')?.invalid && memberForm.get('lastName')?.touched">
+            <span *ngIf="memberForm.get('lastName')?.errors?.['required']">Requerido.</span>
+            <span *ngIf="memberForm.get('lastName')?.errors?.['pattern']">Solo se aceptan letras.</span>
+          </small>
+        </div>
+        <div class="form-group">
+          <label>Fecha de Nacimiento</label>
+          <input type="date" formControlName="birthdate"
+                 [class.is-invalid]="memberForm.get('birthdate')?.invalid && memberForm.get('birthdate')?.touched">
+          <small class="field-error" *ngIf="memberForm.get('birthdate')?.invalid && memberForm.get('birthdate')?.touched">
+            <span *ngIf="memberForm.get('birthdate')?.errors?.['required']">Requerido.</span>
+            <span *ngIf="memberForm.get('birthdate')?.errors?.['minAge']">Debe ser mayor de 13 años.</span>
+          </small>
+        </div>
+        <div class="form-group">
+          <label>Género</label>
+          <select formControlName="gender" class="form-select" [class.is-invalid]="memberForm.get('gender')?.invalid && memberForm.get('gender')?.touched">
+            <option value="" disabled selected>Seleccionar género</option>
+            <option value="Masculino">Masculino</option>
+            <option value="Femenino">Femenino</option>
+          </select>
+          <small class="field-error" *ngIf="memberForm.get('gender')?.invalid && memberForm.get('gender')?.touched">
+            <span *ngIf="memberForm.get('gender')?.errors?.['required']">Requerido.</span>
+          </small>
+        </div>
+        <div class="form-group">
+          <label>Fotografía de Perfil (Opcional)</label>
+          <div class="custom-file-upload">
+            <input 
+              type="file" 
+              id="memberImageFile"
+              (change)="onFileSelected($event)" 
+              accept="image/*" 
+              class="file-input-hidden">
+            <label 
+              for="memberImageFile" 
+              class="file-upload-btn" 
+              [class.has-file]="!!selectedFileName()"
+              [title]="selectedFileName() || 'Seleccionar foto del socio...'">
+              <span class="material-symbols-outlined file-icon">{{ selectedFileName() ? 'check_circle' : 'cloud_upload' }}</span>
+              <span class="file-label-text">{{ selectedFileName() || 'Seleccionar foto del socio...' }}</span>
+              <button 
+                type="button" 
+                class="btn-clear-file" 
+                *ngIf="selectedFileName()" 
+                (click)="clearSelectedFile($event)" 
+                title="Quitar archivo">
+                <span class="material-symbols-outlined">close</span>
+              </button>
+            </label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Correo Electrónico</label>
+          <input type="email" formControlName="email" placeholder="socio@correo.com"
+                 [class.is-invalid]="memberForm.get('email')?.invalid && memberForm.get('email')?.touched">
+          <small class="field-error" *ngIf="memberForm.get('email')?.invalid && memberForm.get('email')?.touched">
+            <span *ngIf="memberForm.get('email')?.errors?.['required']">Requerido.</span>
+            <span *ngIf="memberForm.get('email')?.errors?.['pattern']">El correo debe ser válido (ej. correo@dominio.com).</span>
+          </small>
+        </div>
+        <div class="form-group">
+          <label>Teléfono Celular</label>
+          <input type="text" formControlName="phoneNumber" placeholder="3001234567"
+                 (input)="onNumberInput($event, 'phoneNumber')"
+                 [class.is-invalid]="memberForm.get('phoneNumber')?.invalid && memberForm.get('phoneNumber')?.touched">
+          <small class="field-error" *ngIf="memberForm.get('phoneNumber')?.invalid && memberForm.get('phoneNumber')?.touched">
+            <span *ngIf="memberForm.get('phoneNumber')?.errors?.['required']">Requerido.</span>
+            <span *ngIf="memberForm.get('phoneNumber')?.errors?.['pattern']">Solo se aceptan números.</span>
+            <span *ngIf="memberForm.get('phoneNumber')?.errors?.['minlength']">Mínimo 10 caracteres.</span>
+            <span *ngIf="memberForm.get('phoneNumber')?.errors?.['maxlength']">Máximo 15 caracteres.</span>
+          </small>
+        </div>
+        <div class="form-group" *ngIf="isAdmin()">
+          <label>Rol en el Sistema</label>
+          <select formControlName="idRol" class="form-select">
+            <option *ngFor="let role of roles()" [ngValue]="role.id">
+              {{ role.descriptionRol }}
+            </option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Contraseña {{ isEditing() ? '(Dejar en blanco para mantener actual)' : '' }}</label>
+          <div class="password-wrapper">
+            <input [type]="showPassword() ? 'text' : 'password'" formControlName="passwordUser" placeholder="Mínimo 6 caracteres"
+                   [class.is-invalid]="memberForm.get('passwordUser')?.invalid && memberForm.get('passwordUser')?.touched">
+            <button type="button" class="btn-toggle-pwd" (click)="togglePassword()">
+              <span class="material-symbols-outlined">{{ showPassword() ? 'visibility_off' : 'visibility' }}</span>
+            </button>
+          </div>
+          <small class="field-error" *ngIf="memberForm.get('passwordUser')?.invalid && memberForm.get('passwordUser')?.touched">
+            <span *ngIf="memberForm.get('passwordUser')?.errors?.['required']">Requerido.</span>
+            <span *ngIf="memberForm.get('passwordUser')?.errors?.['minlength']">Mínimo 6 caracteres.</span>
+          </small>
+        </div>
+      </div>
+      
+      <div *ngIf="errorMessage()" class="error-message">
+        {{ errorMessage() }}
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-cancel" (click)="closeModal()">Cancelar</button>
+        <button type="submit" class="btn-primary" [disabled]="memberForm.invalid">
+          <span class="material-symbols-outlined">save</span>
+          {{ isEditing() ? 'Actualizar Usuario' : 'Guardar Usuario' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Overlay: Ficha Biométrica y Calibración IA (Admin y Entrenador) -->
+<div class="modal-overlay" *ngIf="showBiometricsModal()" (click)="closeBiometricsDrawer()">
+  <div class="modal-content bio-ia-modal glass-panel" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title-group">
+        <h3>
+          <span class="material-symbols-outlined header-icon">psychology</span>
+          Ficha Antropométrica & Plan IA
+        </h3>
+        <p class="bio-subtitle">
+          Socio: <strong>{{ selectedMemberForBio()?.nameUser }} {{ selectedMemberForBio()?.lastName }}</strong> ({{ selectedMemberForBio()?.email }})
+        </p>
+      </div>
+      <button type="button" class="close-btn" (click)="closeBiometricsDrawer()">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+
+    <div class="bio-modal-body" *ngIf="!loadingBio()">
+      <div class="bio-grid">
+        <div class="form-group">
+          <label>Peso Corporal (kg)</label>
+          <input type="number" step="0.1" [(ngModel)]="bioForm.weight" />
+        </div>
+        <div class="form-group">
+          <label>Estatura (metros)</label>
+          <input type="number" step="0.01" [(ngModel)]="bioForm.height" />
+        </div>
+        <div class="form-group">
+          <label>Cintura (cm)</label>
+          <input type="number" step="0.5" [(ngModel)]="bioForm.waist" />
+        </div>
+        <div class="form-group">
+          <label>Pecho (cm)</label>
+          <input type="number" step="0.5" [(ngModel)]="bioForm.chest" />
+        </div>
+        <div class="form-group">
+          <label>Brazo (cm)</label>
+          <input type="number" step="0.5" [(ngModel)]="bioForm.leftArm" />
+        </div>
+        <div class="form-group">
+          <label>Cadera / Muslo (cm)</label>
+          <input type="number" step="0.5" [(ngModel)]="bioForm.hip" />
+        </div>
+        <div class="form-group full-col">
+          <label>Objetivo Deportivo Principal</label>
+          <select [(ngModel)]="bioForm.goal">
+            <option *ngFor="let g of fitnessGoals" [value]="g">{{ g }}</option>
+          </select>
+        </div>
+        <div class="form-group full-col">
+          <label>Limitaciones o Lesiones Médicas</label>
+          <input type="text" [(ngModel)]="bioForm.limitations" placeholder="Ej: Ninguna, rodilla, zona lumbar..." />
+        </div>
+      </div>
+
+      <div class="bio-feedback-box" *ngIf="bioFeedback()">
+        <span class="material-symbols-outlined">auto_awesome</span>
+        <span>{{ bioFeedback() }}</span>
+      </div>
+
+      <div class="active-routine-preview" *ngIf="memberRoutine() as rt">
+        <div class="rt-header">
+          <strong>Plan de 4 Semanas Activo (Emitido: {{ rt.dateCreated | date:'shortDate' }})</strong>
+        </div>
+        <pre class="rt-pre">{{ rt.routineText }}</pre>
+      </div>
+
+      <div class="modal-actions bio-actions">
+        <button type="button" class="btn-cancel" (click)="closeBiometricsDrawer()">Cerrar</button>
+        <button
+          type="button"
+          class="btn-cancel"
+          [disabled]="savingBio() || generatingAi()"
+          (click)="saveMemberBiometrics(false)">
+          {{ savingBio() ? 'Guardando...' : 'Guardar Medidas' }}
+        </button>
+        <button
+          type="button"
+          class="btn-primary ai-btn"
+          [disabled]="savingBio() || generatingAi()"
+          (click)="saveMemberBiometrics(true)">
+          <span class="material-symbols-outlined">{{ generatingAi() ? 'sync' : 'auto_awesome' }}</span>
+          {{ generatingAi() ? 'Calibrando Rutina con IA...' : 'Guardar y Generar Rutina IA (4 Semanas)' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Image Modal Overlay -->
+<div class="modal-overlay" *ngIf="showImageModal()" (click)="closeImageModal()">
+  <div class="image-modal-content" (click)="$event.stopPropagation()">
+    <button class="close-video-btn" (click)="closeImageModal()">
+      <span class="material-symbols-outlined">close</span>
+    </button>
+    <img [src]="currentImageUrl()" alt="Avatar del Socio" class="large-image-viewer">
+  </div>
+</div>

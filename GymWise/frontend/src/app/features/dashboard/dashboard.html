@@ -1,0 +1,208 @@
+@if (isClient()) {
+  <app-client-dashboard></app-client-dashboard>
+} @else {
+  <div class="dashboard-content">
+
+    <!-- CONTROL DE ACCESO / CHECK-IN EN RECEPCIÓN -->
+    <div class="reception-checkin-card glass-panel">
+      <div class="checkin-bar-main">
+        <div class="checkin-title-side">
+          <div class="checkin-icon-box">
+            <span class="material-symbols-outlined">qr_code_scanner</span>
+          </div>
+          <div>
+            <h3>Control de Acceso a Sede (Check-in de Socios)</h3>
+            <p>Registra el ingreso físico por documento, correo o código de socio (ej: 112233 o GW-0023)</p>
+          </div>
+        </div>
+
+        <form class="checkin-form-side" (ngSubmit)="submitReceptionCheckIn()">
+          <div class="checkin-input-group">
+            <span class="material-symbols-outlined">badge</span>
+            <input
+              type="text"
+              placeholder="Documento, correo o código GW-XXXX..."
+              [ngModel]="checkInQuery()"
+              (ngModelChange)="checkInQuery.set($event)"
+              name="checkInQuery"
+            />
+          </div>
+          <button type="submit" class="btn-checkin-submit" [disabled]="!checkInQuery().trim() || isCheckingIn()">
+            <span class="material-symbols-outlined" [class.spin]="isCheckingIn()">
+              {{ isCheckingIn() ? 'sync' : 'how_to_reg' }}
+            </span>
+            {{ isCheckingIn() ? 'Validando...' : 'Registrar Ingreso' }}
+          </button>
+        </form>
+      </div>
+
+      <!-- Resultado de Verificación de Acceso -->
+      @if (checkInResult(); as res) {
+        <div class="checkin-result-banner" [class.expired]="res.membershipStatus === 'VENCIDA'">
+          <div class="res-left">
+            <span class="material-symbols-outlined res-icon">
+              {{ res.membershipStatus === 'VENCIDA' ? 'warning' : 'verified_user' }}
+            </span>
+            <div class="res-info">
+              <strong>{{ res.fullName }} ({{ res.memberCode }})</strong>
+              <span>{{ res.message }} • Plan: {{ res.planName }}</span>
+            </div>
+          </div>
+          <div class="res-right">
+            <span class="status-pill" [class.expired]="res.membershipStatus === 'VENCIDA'">
+              Membresía {{ res.membershipStatus }}
+            </span>
+            <button type="button" class="close-res" (click)="checkInResult.set(null)">
+              <span class="material-symbols-outlined">close</span>
+            </button>
+          </div>
+        </div>
+      }
+
+      @if (checkInError()) {
+        <div class="checkin-error-banner">
+          <span class="material-symbols-outlined">error</span>
+          <span>{{ checkInError() }}</span>
+          <button type="button" class="close-res" (click)="checkInError.set('')">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
+      }
+    </div>
+    
+    <!-- STAT CARDS (Diferenciadas para Administrador vs Entrenador) -->
+    <div class="stats-grid" [style.opacity]="isLoading() ? '0.65' : '1'">
+      <app-stat-card 
+        icon="groups" 
+        colorType="primary"
+        [value]="isLoading() ? '...' : (overview()?.kpis?.activeMembers ?? 0).toLocaleString()"
+        label="Socios Activos"
+        trendIcon="trending_up"
+        [trendValue]="overview()?.kpis?.activeMembersTrend ?? '+3% (semanal)'"
+        trendType="positive">
+      </app-stat-card>
+
+      @if (isAdmin()) {
+        <app-stat-card 
+          icon="account_balance_wallet" 
+          colorType="success"
+          [value]="isLoading() ? '...' : (overview()?.kpis?.totalRevenueFormatted ?? '$0')"
+          label="Ingresos Recaudados"
+          trendIcon="trending_up"
+          [trendValue]="overview()?.kpis?.revenueTrend ?? '+14%'"
+          trendType="positive">
+        </app-stat-card>
+      } @else {
+        <app-stat-card 
+          icon="event_available" 
+          colorType="success"
+          [value]="isLoading() ? '...' : ((overview()?.upcomingClasses || []).length).toString()"
+          label="Clases Programadas"
+          trendIcon="trending_up"
+          trendValue="Semana activa"
+          trendType="positive">
+        </app-stat-card>
+      }
+
+      <app-stat-card 
+        icon="person_add" 
+        colorType="warning"
+        [value]="isLoading() ? '...' : (overview()?.kpis?.newSignups ?? 0).toLocaleString()"
+        label="Nuevos Socios (Mes)"
+        trendIcon="trending_up"
+        [trendValue]="overview()?.kpis?.signupsTrend ?? '+10%'"
+        trendType="positive">
+      </app-stat-card>
+
+      @if (isAdmin()) {
+        <app-stat-card 
+          icon="assignment_late" 
+          colorType="danger"
+          [value]="isLoading() ? '...' : (overview()?.kpis?.pendingDuesFormatted ?? '$0')"
+          label="Cartera por Cobrar"
+          trendIcon="trending_up"
+          [trendValue]="overview()?.kpis?.pendingDuesTrend ?? 'Por recaudar'"
+          trendType="negative">
+        </app-stat-card>
+      } @else {
+        <app-stat-card 
+          icon="build_circle" 
+          colorType="danger"
+          [value]="isLoading() ? '...' : ((overview()?.equipmentAlerts || []).length).toString()"
+          label="Alertas de Máquinas"
+          trendIcon="trending_up"
+          trendValue="Bitácora CMMS"
+          trendType="negative">
+        </app-stat-card>
+      }
+    </div>
+
+    <!-- CHART AREA -->
+    <div class="middle-grid">
+      <div class="main-chart-card glass-panel">
+        <div class="card-header">
+          <h3>Tendencia de Asistencia (Últimos 30 Días)</h3>
+          <a routerLink="/reports" *ngIf="isAdmin()" class="icon-btn" title="Ver Reportes Ejecutivos">
+            <span class="material-symbols-outlined">monitoring</span>
+          </a>
+        </div>
+        <div class="card-body">
+          <div class="chart-container" style="position: relative; height:300px; width:100%">
+            <canvas #attendanceCanvas id="attendanceChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ALERTS & CLASSES AREA -->
+    <div class="bottom-grid">
+      <div class="side-card glass-panel">
+        <div class="card-header">
+          <h3>Alertas de Equipamiento (CMMS)</h3>
+          <a routerLink="/maintenance" class="icon-btn" title="Ir al Centro de Mantenimiento">
+            <span class="material-symbols-outlined">open_in_new</span>
+          </a>
+        </div>
+        <div class="card-body p-0">
+          <ul class="activity-list">
+            @for (alert of (overview()?.equipmentAlerts || []); track alert.id) {
+              <li class="activity-item">
+                <div class="activity-icon" [ngClass]="getAlertClass(alert.priority)">
+                  <span class="material-symbols-outlined">{{ getAlertIcon(alert.priority) }}</span>
+                </div>
+                <div class="activity-details">
+                  <p><strong>{{ alert.machineName }}</strong> — {{ alert.issue }} ({{ getPriorityLabel(alert.priority) }})</p>
+                  <span class="time">{{ alert.reportedTime }}</span>
+                </div>
+              </li>
+            }
+          </ul>
+        </div>
+      </div>
+
+      <div class="side-card glass-panel">
+        <div class="card-header">
+          <h3>Próximas Clases Grupales</h3>
+          <a routerLink="/classes" class="icon-btn" title="Ir al Calendario de Clases">
+            <span class="material-symbols-outlined">open_in_new</span>
+          </a>
+        </div>
+        <div class="card-body p-0">
+          <ul class="classes-list">
+            @for (classItem of (overview()?.upcomingClasses || []); track classItem.id) {
+              <li class="class-item">
+                <div class="class-icon">
+                  <span class="material-symbols-outlined">event</span>
+                </div>
+                <div class="class-info">
+                  <h4>{{ classItem.className }} — {{ classItem.time }}</h4>
+                  <span class="instructor">{{ classItem.room }} • Instructor: {{ classItem.instructor }}</span>
+                </div>
+              </li>
+            }
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+}

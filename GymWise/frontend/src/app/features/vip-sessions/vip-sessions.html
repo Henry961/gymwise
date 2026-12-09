@@ -1,0 +1,885 @@
+<div class="vip-sessions-container">
+  
+  <!-- ======================================================== -->
+  <!-- SCREEN HEADER                                            -->
+  <!-- ======================================================== -->
+  <header class="vip-header">
+    <div class="header-left">
+      <div class="title-with-badge">
+        <h1 class="page-title">Agenda VIP & Personalizada</h1>
+        <span class="vip-gold-badge">
+          <span class="material-symbols-outlined">workspace_premium</span>
+          1 a 1 (1 Hora)
+        </span>
+      </div>
+      <p class="page-subtitle">
+        Planificación, seguimiento y gestión de citas individuales con entrenadores dedicados
+      </p>
+    </div>
+
+    <div class="header-actions" *ngIf="isAdmin()">
+      <button type="button" class="btn-action secondary" (click)="openAssignModal()">
+        <span class="material-symbols-outlined">person_add</span>
+        Asignar Entrenador
+      </button>
+      <button type="button" class="btn-action primary" (click)="openCreateModal()">
+        <span class="material-symbols-outlined">add_circle</span>
+        + Nueva Sesión VIP (1h)
+      </button>
+    </div>
+  </header>
+
+  <!-- Global Alerts -->
+  <div class="alert-box success" *ngIf="successMessage()">
+    <span class="material-symbols-outlined">check_circle</span>
+    <span>{{ successMessage() }}</span>
+  </div>
+
+  <div class="alert-box error" *ngIf="errorMessage()">
+    <span class="material-symbols-outlined">error</span>
+    <span>{{ errorMessage() }}</span>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- KPI CARDS BAR                                            -->
+  <!-- ======================================================== -->
+  <div class="kpi-grid">
+    <div class="kpi-card glass-panel">
+      <div class="kpi-icon-box cyan">
+        <span class="material-symbols-outlined">today</span>
+      </div>
+      <div class="kpi-info">
+        <span class="kpi-label">Sesiones Hoy</span>
+        <span class="kpi-value text-cyan">{{ todaySessionsCount() }}</span>
+        <span class="kpi-hint">Citas fijadas para el día</span>
+      </div>
+    </div>
+
+    <div class="kpi-card glass-panel">
+      <div class="kpi-icon-box amber">
+        <span class="material-symbols-outlined">event_upcoming</span>
+      </div>
+      <div class="kpi-info">
+        <span class="kpi-label">Próximas Agendadas</span>
+        <span class="kpi-value text-amber">{{ upcomingSessionsCount() }}</span>
+        <span class="kpi-hint">Pendientes por realizar</span>
+      </div>
+    </div>
+
+    <div class="kpi-card glass-panel">
+      <div class="kpi-icon-box emerald">
+        <span class="material-symbols-outlined">how_to_reg</span>
+      </div>
+      <div class="kpi-info">
+        <span class="kpi-label">Asistencias (Asistió)</span>
+        <span class="kpi-value text-emerald">{{ attendedSessionsCount() }}</span>
+        <span class="kpi-hint">Sesiones cumplidas</span>
+      </div>
+    </div>
+
+    <div class="kpi-card glass-panel">
+      <div class="kpi-icon-box rose">
+        <span class="material-symbols-outlined">person_off</span>
+      </div>
+      <div class="kpi-info">
+        <span class="kpi-label">Ausencias Registradas</span>
+        <span class="kpi-value text-rose">{{ absentSessionsCount() }}</span>
+        <span class="kpi-hint">Socios que no asistieron</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- CONTROL BAR: VIEW MODE SWITCHER & FILTERS                -->
+  <!-- ======================================================== -->
+  <div class="control-panel glass-panel">
+    <div class="controls-top-row">
+      <!-- Sub-view switcher pills -->
+      <div class="view-mode-pills">
+        <button 
+          type="button" 
+          class="mode-pill" 
+          [class.active]="viewMode() === 'TABLE'" 
+          (click)="setViewMode('TABLE')">
+          <span class="material-symbols-outlined">table_rows</span>
+          Tabla de Sesiones
+        </button>
+        <button 
+          type="button" 
+          class="mode-pill" 
+          [class.active]="viewMode() === 'TIMELINE'" 
+          (click)="setViewMode('TIMELINE')">
+          <span class="material-symbols-outlined">view_timeline</span>
+          Agenda Diaria (1h)
+        </button>
+        <button 
+          type="button" 
+          class="mode-pill" 
+          [class.active]="viewMode() === 'CLIENTS'" 
+          (click)="setViewMode('CLIENTS')">
+          <span class="material-symbols-outlined">assignment_ind</span>
+          Socios VIP Asignados
+        </button>
+      </div>
+
+      <!-- Quick Search input -->
+      <div class="search-input-box" *ngIf="viewMode() !== 'CLIENTS'">
+        <span class="material-symbols-outlined search-icon">search</span>
+        <input 
+          type="text" 
+          [ngModel]="filterSearch()" 
+          (ngModelChange)="filterSearch.set($event)" 
+          placeholder="Buscar por socio, entrenador o notas..." 
+          class="search-input">
+      </div>
+    </div>
+
+    <!-- Filters Row for Table & Timeline -->
+    <div class="filters-row" *ngIf="viewMode() !== 'CLIENTS'">
+      <!-- Trainer Filter -->
+      <div class="filter-field">
+        <label><span class="material-symbols-outlined">fitness_center</span> Entrenador:</label>
+        <select [ngModel]="filterTrainerId()" (ngModelChange)="filterTrainerId.set($event)" class="filter-select">
+          <option value="ALL">Todos los entrenadores</option>
+          <option *ngFor="let t of trainers()" [value]="t.idUser">
+            {{ t.nameUser }} {{ t.lastName }}
+          </option>
+        </select>
+      </div>
+
+      <!-- Status Filter (for Table view) -->
+      <div class="filter-field" *ngIf="viewMode() === 'TABLE'">
+        <label><span class="material-symbols-outlined">flag</span> Estado:</label>
+        <select [ngModel]="filterStatus()" (ngModelChange)="filterStatus.set($event)" class="filter-select">
+          <option value="ALL">Todos los estados</option>
+          <option value="SCHEDULED">Agendada</option>
+          <option value="ATTENDED">Asistió</option>
+          <option value="ABSENT">Ausente</option>
+          <option value="CANCELLED">Cancelada</option>
+        </select>
+      </div>
+
+      <!-- Date Range (for Table view) -->
+      <div class="filter-field" *ngIf="viewMode() === 'TABLE'">
+        <label><span class="material-symbols-outlined">date_range</span> Rango:</label>
+        <div class="date-range-inputs">
+          <input type="date" [ngModel]="filterStartDate()" (ngModelChange)="filterStartDate.set($event)" class="filter-date">
+          <span class="range-sep">a</span>
+          <input type="date" [ngModel]="filterEndDate()" (ngModelChange)="filterEndDate.set($event)" class="filter-date">
+          <button type="button" class="btn-filter-refresh" (click)="loadSessions()" title="Aplicar fechas">
+            <span class="material-symbols-outlined">refresh</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Timeline Date Navigator (for Timeline view) -->
+      <div class="timeline-navigator" *ngIf="viewMode() === 'TIMELINE'">
+        <button type="button" class="btn-timeline-nav" (click)="changeTimelineDate(-1)" title="Día anterior">
+          <span class="material-symbols-outlined">chevron_left</span>
+        </button>
+        <button type="button" class="btn-timeline-today" (click)="setTimelineToday()">Hoy</button>
+        <input 
+          type="date" 
+          [ngModel]="timelineDate()" 
+          (ngModelChange)="timelineDate.set($event)" 
+          class="timeline-date-picker">
+        <button type="button" class="btn-timeline-nav" (click)="changeTimelineDate(1)" title="Día siguiente">
+          <span class="material-symbols-outlined">chevron_right</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading Indicator -->
+  <div class="loading-state" *ngIf="loading()">
+    <span class="material-symbols-outlined spin">progress_activity</span>
+    <p>Cargando información de la agenda VIP...</p>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- VIEW 1: DATA TABLE VIEW                                  -->
+  <!-- ======================================================== -->
+  <div class="table-card glass-panel" *ngIf="!loading() && viewMode() === 'TABLE'">
+    <div class="table-header-bar">
+      <div class="table-title-group">
+        <h3>Listado de Sesiones VIP de 1 Hora</h3>
+        <span class="row-count-badge">{{ filteredSessions().length }} sesiones</span>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="vip-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Fecha</th>
+            <th>Horario (1h)</th>
+            <th>Socio VIP / Personalizado</th>
+            <th>Membresía</th>
+            <th>Entrenador Dedicado</th>
+            <th>Estado</th>
+            <th>Objetivo / Notas</th>
+            <th class="text-center">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngIf="filteredSessions().length === 0">
+            <td colspan="9" class="empty-cell">
+              <span class="material-symbols-outlined">event_busy</span>
+              No se encontraron sesiones VIP que coincidan con los filtros seleccionados.
+            </td>
+          </tr>
+          <tr *ngFor="let s of filteredSessions()">
+            <td class="id-cell">#{{ s.sessionId }}</td>
+            <td class="date-cell">
+              <div class="date-row-content">
+                <strong>{{ s.sessionDate | date:'dd/MM/yyyy' }}</strong>
+                <span class="recurring-tag-mini" *ngIf="s.isRecurring" title="Sesión semanal recurrente">
+                  <span class="material-symbols-outlined">repeat</span>
+                  Recurrente
+                </span>
+              </div>
+            </td>
+            <td>
+              <span class="time-slot-badge">
+                <span class="material-symbols-outlined">schedule</span>
+                {{ s.startTime | slice:0:5 }} - {{ s.endTime | slice:0:5 }}
+              </span>
+            </td>
+            <td>
+              <div class="user-cell">
+                <div class="avatar-letter">{{ s.memberName?.charAt(0) || 'S' }}</div>
+                <div class="user-meta">
+                  <strong>{{ s.memberName }}</strong>
+                  <span class="sub-text">{{ s.memberEmail }}</span>
+                </div>
+              </div>
+            </td>
+            <td>
+              <span class="plan-pill">{{ s.membershipName }}</span>
+            </td>
+            <td>
+              <div class="trainer-cell">
+                <div class="trainer-avatar-small">{{ s.trainerName?.charAt(0) || 'E' }}</div>
+                <div class="user-meta">
+                  <strong>{{ s.trainerName }}</strong>
+                  <span class="sub-text">{{ s.trainerEmail || 'Entrenador' }}</span>
+                </div>
+              </div>
+            </td>
+            <td>
+              <span 
+                class="status-badge" 
+                [ngClass]="getStatusBadgeClass(s.status)">
+                {{ getStatusLabel(s.status) }}
+              </span>
+            </td>
+            <td class="notes-cell" [title]="s.notes || ''">
+              {{ s.notes || 'Sin observaciones' }}
+            </td>
+            <td class="text-center actions-cell">
+              <!-- Asistió Button -->
+              <button 
+                type="button" 
+                class="btn-icon attend" 
+                *ngIf="s.status === 'SCHEDULED' || s.status === 'ABSENT'" 
+                (click)="markAsAttended(s)" 
+                title="Marcar como Asistió">
+                <span class="material-symbols-outlined">how_to_reg</span>
+              </button>
+
+              <!-- Ausente Button -->
+              <button 
+                type="button" 
+                class="btn-icon absent" 
+                *ngIf="s.status === 'SCHEDULED' || s.status === 'ATTENDED' || s.status === 'COMPLETED'" 
+                (click)="markAsAbsent(s)" 
+                title="Marcar como Ausente">
+                <span class="material-symbols-outlined">person_off</span>
+              </button>
+
+              <!-- Edit Button -->
+              <button 
+                type="button" 
+                class="btn-icon edit" 
+                (click)="openEditModal(s)" 
+                title="Modificar sesión">
+                <span class="material-symbols-outlined">edit</span>
+              </button>
+
+              <!-- Cancel / Delete Button (for Admin) -->
+              <button 
+                type="button" 
+                class="btn-icon cancel" 
+                *ngIf="isAdmin() && s.status !== 'CANCELLED'" 
+                (click)="markAsCancelled(s)" 
+                title="Cancelar sesión">
+                <span class="material-symbols-outlined">cancel</span>
+              </button>
+
+              <!-- Delete Permanent Button (for Admin) -->
+              <button 
+                type="button" 
+                class="btn-icon delete" 
+                *ngIf="isAdmin()" 
+                (click)="confirmDelete(s)" 
+                title="Eliminar sesión">
+                <span class="material-symbols-outlined">delete</span>
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- VIEW 2: DAILY TIMELINE VIEW (SLOTS DE 1 HORA)            -->
+  <!-- ======================================================== -->
+  <div class="timeline-container glass-panel" *ngIf="!loading() && viewMode() === 'TIMELINE'">
+    <div class="timeline-header">
+      <div class="timeline-title-box">
+        <h3>Agenda Horaria del Día: {{ timelineDate() | date:'fullDate' }}</h3>
+        <p class="timeline-desc">Distribución visual de bloques dedicados de 1 hora individual por entrenador</p>
+      </div>
+      <button type="button" class="btn-action primary small" (click)="openCreateModal()" *ngIf="isAdmin()">
+        <span class="material-symbols-outlined">add</span>
+        Agendar en este día
+      </button>
+    </div>
+
+    <div class="timeline-grid">
+      <div class="hour-slot-row" *ngFor="let hour of hourSlots">
+        <div class="hour-label-col">
+          <span class="hour-text">{{ hour }}</span>
+          <span class="hour-duration">1h</span>
+          <span 
+            class="slot-capacity-pill" 
+            [class.full]="getAvailableTrainersCount(timelineDate(), hour) === 0"
+            [class.partial]="getSessionsAtHour(hour).length > 0 && getAvailableTrainersCount(timelineDate(), hour) > 0"
+            [class.empty]="getSessionsAtHour(hour).length === 0"
+            [title]="getSessionsAtHour(hour).length + ' entrenadores ocupados de ' + trainers().length">
+            {{ getSessionsAtHour(hour).length }}/{{ trainers().length }}
+          </span>
+        </div>
+
+        <div class="hour-content-col">
+          <!-- When sessions exist in this hour slot -->
+          <div class="slot-sessions-container" *ngIf="getSessionsAtHour(hour).length > 0">
+            <div 
+              class="session-chip-card" 
+              *ngFor="let sess of getSessionsAtHour(hour)"
+              [ngClass]="getStatusBadgeClass(sess.status)">
+              <div class="chip-top">
+                <span class="chip-time">
+                  <span class="material-symbols-outlined">schedule</span>
+                  {{ sess.startTime | slice:0:5 }} - {{ sess.endTime | slice:0:5 }}
+                  <span class="chip-repeat-badge" *ngIf="sess.isRecurring" title="Sesión semanal periódica">
+                    <span class="material-symbols-outlined">repeat</span>
+                  </span>
+                </span>
+                <span 
+                  class="status-badge micro" 
+                  [ngClass]="getStatusBadgeClass(sess.status)">
+                  {{ getStatusLabel(sess.status) }}
+                </span>
+              </div>
+
+              <div class="chip-body">
+                <div class="chip-member">
+                  <span class="material-symbols-outlined">person</span>
+                  <strong>{{ sess.memberName }}</strong>
+                </div>
+                <div class="chip-trainer">
+                  <span class="material-symbols-outlined">fitness_center</span>
+                  <span>Entrenador: {{ sess.trainerName }}</span>
+                </div>
+                <p class="chip-notes" *ngIf="sess.notes">{{ sess.notes }}</p>
+              </div>
+
+              <div class="chip-actions">
+                <button 
+                  type="button" 
+                  class="btn-chip-action attend" 
+                  *ngIf="sess.status === 'SCHEDULED' || sess.status === 'ABSENT'" 
+                  (click)="markAsAttended(sess)" 
+                  title="Marcar Asistió">
+                  <span class="material-symbols-outlined">how_to_reg</span>
+                </button>
+                <button 
+                  type="button" 
+                  class="btn-chip-action absent" 
+                  *ngIf="sess.status === 'SCHEDULED' || sess.status === 'ATTENDED' || sess.status === 'COMPLETED'" 
+                  (click)="markAsAbsent(sess)" 
+                  title="Marcar Ausente">
+                  <span class="material-symbols-outlined">person_off</span>
+                </button>
+                <button 
+                  type="button" 
+                  class="btn-chip-action edit" 
+                  (click)="openEditModal(sess)" 
+                  title="Modificar">
+                  <span class="material-symbols-outlined">edit</span>
+                </button>
+                <button 
+                  type="button" 
+                  class="btn-chip-action del" 
+                  *ngIf="isAdmin()" 
+                  (click)="confirmDelete(sess)" 
+                  title="Eliminar">
+                  <span class="material-symbols-outlined">delete</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Action to schedule another concurrent session with another available trainer -->
+            <div class="slot-concurrent-action-wrapper" *ngIf="isAdmin() && getAvailableTrainersCount(timelineDate(), hour) > 0">
+              <button 
+                type="button" 
+                class="btn-add-concurrent-session" 
+                (click)="openCreateModal(hour)" 
+                title="Agendar sesión simultánea con otro entrenador disponible">
+                <span class="material-symbols-outlined">person_add</span>
+                <span class="btn-text">+ Agendar con otro entrenador</span>
+                <span class="avail-badge">
+                  {{ getAvailableTrainersCount(timelineDate(), hour) }} libre{{ getAvailableTrainersCount(timelineDate(), hour) > 1 ? 's' : '' }}
+                </span>
+              </button>
+            </div>
+
+            <!-- Full capacity indicator when all trainers are busy -->
+            <div class="slot-all-busy-badge" *ngIf="getAvailableTrainersCount(timelineDate(), hour) === 0">
+              <span class="material-symbols-outlined">event_busy</span>
+              <span>Todos los entrenadores ocupados en esta hora ({{ trainers().length }}/{{ trainers().length }})</span>
+            </div>
+          </div>
+
+          <!-- Empty slot -->
+          <div class="slot-empty-box" *ngIf="getSessionsAtHour(hour).length === 0">
+            <div class="empty-info-group">
+              <span class="material-symbols-outlined free-icon">event_available</span>
+              <span class="empty-hint">Horario libre ({{ trainers().length }} entrenadores disponibles)</span>
+            </div>
+            <button 
+              type="button" 
+              class="btn-quick-book" 
+              *ngIf="isAdmin()" 
+              (click)="openCreateModal(hour)">
+              <span class="material-symbols-outlined">add_circle</span>
+              Agendar en este horario
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- VIEW 3: VIP CLIENTS ASSIGNMENTS                          -->
+  <!-- ======================================================== -->
+  <div class="table-card glass-panel" *ngIf="!loading() && viewMode() === 'CLIENTS'">
+    <div class="table-header-bar">
+      <div class="table-title-group">
+        <h3>Socios con Membresía VIP y Personalizada</h3>
+        <span class="row-count-badge">{{ vipClients().length }} socios registrados</span>
+      </div>
+      <p class="table-subtitle">Asignación permanente del entrenador dedicado que atiende cada membresía VIP</p>
+    </div>
+
+    <div class="table-responsive">
+      <table class="vip-table">
+        <thead>
+          <tr>
+            <th>ID Socio</th>
+            <th>Socio VIP</th>
+            <th>Contacto</th>
+            <th>Plan Contratado</th>
+            <th>Vencimiento</th>
+            <th>Estado Plan</th>
+            <th>Entrenador Dedicado Actual</th>
+            <th class="text-center" *ngIf="isAdmin()">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngIf="vipClients().length === 0">
+            <td colspan="8" class="empty-cell">No se encontraron clientes con membresía VIP o personalizada.</td>
+          </tr>
+          <tr *ngFor="let c of vipClients()">
+            <td class="id-cell">#{{ c.userId }}</td>
+            <td>
+              <div class="user-cell">
+                <div class="avatar-letter">{{ c.clientName?.charAt(0) || 'C' }}</div>
+                <div class="user-meta">
+                  <strong>{{ c.clientName }}</strong>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div>{{ c.clientEmail }}</div>
+              <span class="sub-text">{{ c.clientPhone || 'Sin teléfono' }}</span>
+            </td>
+            <td>
+              <span class="plan-pill">{{ c.membershipName }}</span>
+            </td>
+            <td>
+              <span class="date-text">{{ c.expirationDate ? (c.expirationDate | date:'dd/MM/yyyy') : 'Indefinida' }}</span>
+            </td>
+            <td>
+              <span class="status-badge" [ngClass]="c.active ? 'approved' : 'declined'">
+                {{ c.active ? 'Activa' : 'Inactiva' }}
+              </span>
+            </td>
+            <td>
+              <div class="trainer-cell" *ngIf="c.assignedTrainerId">
+                <div class="trainer-avatar-small">{{ c.assignedTrainerName?.charAt(0) || 'E' }}</div>
+                <div>
+                  <strong>{{ c.assignedTrainerName }}</strong>
+                  <span class="sub-text">Dedicado</span>
+                </div>
+              </div>
+              <span class="sub-text italic text-amber" *ngIf="!c.assignedTrainerId">
+                <span class="material-symbols-outlined inline-icon">warning</span>
+                Sin entrenador asignado
+              </span>
+            </td>
+            <td class="text-center" *ngIf="isAdmin()">
+              <button 
+                type="button" 
+                class="btn-table-action" 
+                (click)="openAssignModal(c)">
+                <span class="material-symbols-outlined">sync_alt</span>
+                {{ c.assignedTrainerId ? 'Reasignar' : 'Asignar' }}
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- MODAL: CREAR / MODIFICAR SESIÓN VIP (1 HORA)             -->
+  <!-- ======================================================== -->
+  <div class="vip-modal-backdrop" *ngIf="showCreateEditModal()" (click)="closeCreateEditModal()">
+    <div class="vip-modal-content glass-panel" (click)="$event.stopPropagation()">
+      <div class="vip-modal-header">
+        <h3>
+          <span class="material-symbols-outlined">workspace_premium</span>
+          {{ isEditing() ? 'Modificar Sesión VIP' : 'Agendar Sesión VIP (1 Hora Dedicada)' }}
+        </h3>
+        <button type="button" class="btn-close-modal" (click)="closeCreateEditModal()">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div class="modal-alerts" *ngIf="modalError()">
+        <div class="alert-box error">
+          <span class="material-symbols-outlined">error</span>
+          <span>{{ modalError() }}</span>
+        </div>
+      </div>
+
+      <form (submit)="saveSession(); $event.preventDefault()" class="vip-modal-form">
+        <!-- Client & Trainer Selectors -->
+        <div class="form-row">
+          <div class="modal-field">
+            <label><span class="material-symbols-outlined">person</span> Socio VIP / Personalizado *</label>
+            <select 
+              [(ngModel)]="sessionForm.userId" 
+              (ngModelChange)="onClientSelectChange($event)"
+              name="userId" 
+              required 
+              class="modal-input"
+              [disabled]="!isAdmin()">
+              <option [ngValue]="0" disabled>Selecciona el cliente...</option>
+              <option 
+                *ngFor="let c of vipClients()" 
+                [ngValue]="c.userId"
+                [disabled]="isClientBusy(c.userId, sessionForm.sessionDate, sessionForm.startTime, editingSessionId())">
+                {{ c.clientName }} ({{ c.membershipName }}) {{ isClientBusy(c.userId, sessionForm.sessionDate, sessionForm.startTime, editingSessionId()) ? '— ⚠️ Ya tiene cita en este horario' : '' }}
+              </option>
+            </select>
+          </div>
+
+          <div class="modal-field">
+            <label><span class="material-symbols-outlined">fitness_center</span> Entrenador Dedicado *</label>
+            <select 
+              [(ngModel)]="sessionForm.trainerId" 
+              name="trainerId" 
+              required 
+              class="modal-input"
+              [disabled]="!isAdmin()">
+              <option [ngValue]="0" disabled>Selecciona el entrenador...</option>
+              <option 
+                *ngFor="let t of trainers()" 
+                [ngValue]="t.idUser"
+                [disabled]="isTrainerBusy(t.idUser, sessionForm.sessionDate, sessionForm.startTime, editingSessionId())">
+                {{ t.nameUser }} {{ t.lastName }} {{ isTrainerBusy(t.idUser, sessionForm.sessionDate, sessionForm.startTime, editingSessionId()) ? '— ⚠️ Ocupado a esta hora' : '— ✅ Disponible' }}
+              </option>
+            </select>
+            <div 
+              class="trainer-availability-note" 
+              [class.no-avail]="getAvailableTrainersCount(sessionForm.sessionDate, sessionForm.startTime, editingSessionId()) === 0">
+              <span class="material-symbols-outlined">
+                {{ getAvailableTrainersCount(sessionForm.sessionDate, sessionForm.startTime, editingSessionId()) > 0 ? 'check_circle' : 'warning' }}
+              </span>
+              <span>
+                {{ getAvailableTrainersCount(sessionForm.sessionDate, sessionForm.startTime, editingSessionId()) }} de {{ trainers().length }} entrenadores disponibles en este horario
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Date & Start Time -->
+        <div class="form-row">
+          <div class="modal-field">
+            <label><span class="material-symbols-outlined">calendar_today</span> Fecha de la Sesión *</label>
+            <input 
+              type="date" 
+              [(ngModel)]="sessionForm.sessionDate" 
+              (ngModelChange)="onDateTimeChange()"
+              name="sessionDate" 
+              required 
+              class="modal-input"
+              [disabled]="!isAdmin()">
+          </div>
+
+          <div class="modal-field">
+            <label><span class="material-symbols-outlined">schedule</span> Hora de Inicio *</label>
+            <input 
+              type="time" 
+              [(ngModel)]="sessionForm.startTime" 
+              (ngModelChange)="onDateTimeChange()"
+              name="startTime" 
+              required 
+              class="modal-input"
+              [disabled]="!isAdmin()">
+            <span class="modal-helper-text">
+              <span class="material-symbols-outlined">lock_clock</span>
+              Duración: Exactamente 1 hora individual
+            </span>
+          </div>
+        </div>
+
+        <!-- Recurring Options Section (Only in creation mode) -->
+        <div class="recurring-config-panel" *ngIf="!isEditing() && isAdmin()">
+          <div class="recurring-toggle-row">
+            <label class="recurring-switch-label">
+              <input 
+                type="checkbox" 
+                [(ngModel)]="sessionForm.isRecurring" 
+                name="isRecurring" 
+                class="recurring-checkbox">
+              <span class="custom-toggle-track"></span>
+              <span class="recurring-label-text">
+                <span class="material-symbols-outlined">repeat</span>
+                <strong>Repetir semanalmente en este horario</strong>
+              </span>
+            </label>
+            <span class="recurring-badge-hint" *ngIf="sessionForm.isRecurring">
+              Sin límite (hasta fin de membresía)
+            </span>
+          </div>
+
+          <div class="recurring-days-box" *ngIf="sessionForm.isRecurring">
+            <span class="days-instruction">Días de la semana a programar:</span>
+            <div class="days-chips-group">
+              <button 
+                type="button" 
+                *ngFor="let d of weekDays" 
+                class="day-chip-btn" 
+                [class.selected]="isDaySelected(d.key)" 
+                (click)="toggleRepeatDay(d.key)">
+                {{ d.label }}
+              </button>
+            </div>
+
+            <div class="preset-shortcuts">
+              <span class="preset-label">Atajos:</span>
+              <button type="button" class="btn-preset-link" (click)="setPresetDays('MWF')">Lun - Mié - Vie</button>
+              <span class="preset-sep">•</span>
+              <button type="button" class="btn-preset-link" (click)="setPresetDays('TTS')">Mar - Jue - Sáb</button>
+              <span class="preset-sep">•</span>
+              <button type="button" class="btn-preset-link" (click)="setPresetDays('WEEKDAYS')">Lunes a Viernes</button>
+            </div>
+
+            <div class="recurring-summary-hint">
+              <span class="material-symbols-outlined">event_repeat</span>
+              <span>{{ getSelectedDaysSummary() }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Status selector (especially useful when editing) -->
+        <div class="modal-field" *ngIf="isEditing()">
+          <label><span class="material-symbols-outlined">flag</span> Estado de Asistencia</label>
+          <select [(ngModel)]="sessionForm.status" name="status" class="modal-input">
+            <option value="SCHEDULED">Agendada (Pendiente)</option>
+            <option value="ATTENDED">Asistió</option>
+            <option value="ABSENT">Ausente</option>
+            <option value="CANCELLED">Cancelada</option>
+          </select>
+        </div>
+
+        <!-- If editing a recurring session, offer to update series -->
+        <div class="modal-field series-update-field" *ngIf="isEditing() && sessionForm.isRecurring">
+          <label class="checkbox-series-label">
+            <input type="checkbox" [(ngModel)]="sessionForm.updateSeries" name="updateSeries">
+            <span>Aplicar cambios (estado / notas) a todas las sesiones futuras de esta serie</span>
+          </label>
+        </div>
+
+        <!-- Routine / Notes -->
+        <div class="modal-field">
+          <label><span class="material-symbols-outlined">notes</span> Objetivo / Plan de Entrenamiento</label>
+          <textarea 
+            [(ngModel)]="sessionForm.notes" 
+            name="notes" 
+            rows="3" 
+            placeholder="Ej. Evaluación de técnica, hipertrofia espalda y bíceps, movilidad..."
+            class="modal-input"></textarea>
+        </div>
+
+        <div class="vip-modal-footer">
+          <button type="button" class="btn-cancel-modal" (click)="closeCreateEditModal()">Cancelar</button>
+          <button 
+            type="submit" 
+            class="btn-confirm-vip" 
+            [disabled]="modalSubmitting() || (!isEditing() && getAvailableTrainersCount(sessionForm.sessionDate, sessionForm.startTime) === 0)">
+            <span class="material-symbols-outlined spin" *ngIf="modalSubmitting()">progress_activity</span>
+            <span class="material-symbols-outlined" *ngIf="!modalSubmitting()">save</span>
+            {{ modalSubmitting() ? 'Guardando...' : (isEditing() ? 'Guardar Cambios' : 'Confirmar Cita (1h)') }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- MODAL: ASIGNAR ENTRENADOR DEDICADO A SOCIO               -->
+  <!-- ======================================================== -->
+  <div class="vip-modal-backdrop" *ngIf="showAssignModal()" (click)="closeAssignModal()">
+    <div class="vip-modal-content glass-panel" (click)="$event.stopPropagation()">
+      <div class="vip-modal-header">
+        <h3>
+          <span class="material-symbols-outlined">person_add</span>
+          Asignar Entrenador Dedicado
+        </h3>
+        <button type="button" class="btn-close-modal" (click)="closeAssignModal()">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div class="modal-alerts" *ngIf="modalError()">
+        <div class="alert-box error">
+          <span class="material-symbols-outlined">error</span>
+          <span>{{ modalError() }}</span>
+        </div>
+      </div>
+
+      <form (submit)="saveAssignment(); $event.preventDefault()" class="vip-modal-form">
+        <div class="modal-field">
+          <label>Socio con Membresía VIP *</label>
+          <select [(ngModel)]="assignForm.userId" name="userId" required class="modal-input">
+            <option [ngValue]="0" disabled>Selecciona el cliente...</option>
+            <option *ngFor="let c of vipClients()" [ngValue]="c.userId">
+              {{ c.clientName }} ({{ c.membershipName }})
+            </option>
+          </select>
+        </div>
+
+        <div class="modal-field">
+          <label>Entrenador Personal a Asignar *</label>
+          <select [(ngModel)]="assignForm.trainerId" name="trainerId" required class="modal-input">
+            <option [ngValue]="0" disabled>Selecciona el entrenador...</option>
+            <option *ngFor="let t of trainers()" [ngValue]="t.idUser">
+              {{ t.nameUser }} {{ t.lastName }}
+            </option>
+          </select>
+        </div>
+
+        <div class="vip-modal-footer">
+          <button type="button" class="btn-cancel-modal" (click)="closeAssignModal()">Cancelar</button>
+          <button type="submit" class="btn-confirm-vip" [disabled]="modalSubmitting()">
+            <span class="material-symbols-outlined spin" *ngIf="modalSubmitting()">progress_activity</span>
+            <span class="material-symbols-outlined" *ngIf="!modalSubmitting()">check</span>
+            {{ modalSubmitting() ? 'Guardando...' : 'Confirmar Asignación' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- MODAL: CONFIRMAR ELIMINACIÓN                             -->
+  <!-- ======================================================== -->
+  <div class="vip-modal-backdrop" *ngIf="showDeleteModal()" (click)="closeDeleteModal()">
+    <div class="vip-modal-content glass-panel" (click)="$event.stopPropagation()">
+      <div class="vip-modal-header danger">
+        <h3>
+          <span class="material-symbols-outlined">warning</span>
+          Confirmar Eliminación de Sesión
+        </h3>
+        <button type="button" class="btn-close-modal" (click)="closeDeleteModal()">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div class="delete-modal-body" *ngIf="sessionToDelete()">
+        <p>¿Estás seguro de que deseas eliminar la sesión VIP de 1 hora?</p>
+        <div class="session-summary-box">
+          <div><strong>Socio:</strong> {{ sessionToDelete()?.memberName }}</div>
+          <div><strong>Entrenador:</strong> {{ sessionToDelete()?.trainerName }}</div>
+          <div><strong>Fecha y Horario:</strong> {{ sessionToDelete()?.sessionDate | date:'dd/MM/yyyy' }} de {{ sessionToDelete()?.startTime | slice:0:5 }} a {{ sessionToDelete()?.endTime | slice:0:5 }}</div>
+        </div>
+
+        <!-- If session belongs to a recurring series -->
+        <div class="series-delete-choice" *ngIf="sessionToDelete()?.isRecurring">
+          <p class="choice-title">
+            <span class="material-symbols-outlined">repeat</span>
+            Esta sesión forma parte de una programación periódica:
+          </p>
+          <div class="radio-options-list">
+            <label class="radio-choice" [class.selected]="deleteSeriesOption() === 'SINGLE'">
+              <input 
+                type="radio" 
+                name="deleteOption" 
+                value="SINGLE" 
+                [ngModel]="deleteSeriesOption()" 
+                (ngModelChange)="deleteSeriesOption.set($event)">
+              <div class="choice-info">
+                <strong>Eliminar únicamente esta cita</strong>
+                <span class="choice-sub">{{ sessionToDelete()?.sessionDate | date:'fullDate' }}</span>
+              </div>
+            </label>
+
+            <label class="radio-choice" [class.selected]="deleteSeriesOption() === 'SERIES'">
+              <input 
+                type="radio" 
+                name="deleteOption" 
+                value="SERIES" 
+                [ngModel]="deleteSeriesOption()" 
+                (ngModelChange)="deleteSeriesOption.set($event)">
+              <div class="choice-info">
+                <strong>Eliminar esta y todas las citas futuras de la serie</strong>
+                <span class="choice-sub">Cancela toda la recurrencia desde esta fecha en adelante</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <p class="warning-text">Esta acción no se puede deshacer.</p>
+      </div>
+
+      <div class="vip-modal-footer">
+        <button type="button" class="btn-cancel-modal" (click)="closeDeleteModal()">Cancelar</button>
+        <button type="button" class="btn-delete-confirm" (click)="deleteSessionConfirmed()" [disabled]="modalSubmitting()">
+          <span class="material-symbols-outlined spin" *ngIf="modalSubmitting()">progress_activity</span>
+          <span class="material-symbols-outlined" *ngIf="!modalSubmitting()">delete_forever</span>
+          {{ modalSubmitting() ? 'Eliminando...' : 'Eliminar Sesión' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>

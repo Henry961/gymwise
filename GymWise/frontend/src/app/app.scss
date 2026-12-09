@@ -1,0 +1,117 @@
+:host {
+  display: block;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.layout-wrapper {
+  display: flex;
+  position: fixed;
+  inset: 0;
+  height: 100%;
+  height: 100vh;
+  height: 100dvh;
+  width: 100%;
+  overflow: hidden;
+  transition: all var(--transition-normal);
+  
+  &.collapsed {
+    app-sidebar {
+      width: var(--sidebar-width-collapsed);
+    }
+  }
+}
+
+app-sidebar {
+  width: var(--sidebar-width);
+  transition: width var(--transition-normal);
+  z-index: 10;
+  border-right: 1px solid var(--border-color);
+  background: var(--bg-main);
+  flex-shrink: 0;
+}
+
+/* MAIN CONTENT */
+.main-content {
+  flex: 1 1 0%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0; /* Prevents child items like charts/tables from expanding wrapper */
+  height: 100%;
+  max-height: 100%;
+  position: relative;
+  background: radial-gradient(circle at top right, rgba(99, 102, 241, 0.05) 0%, transparent 40%),
+              radial-gradient(circle at bottom left, rgba(236, 72, 153, 0.05) 0%, transparent 40%);
+}
+
+app-topbar {
+  display: block;
+  flex: 0 0 auto;
+  flex-shrink: 0;
+  width: 100%;
+  z-index: 40;
+}
+
+.scrollable-content {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-width: 0;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.sidebar-backdrop {
+  display: none;
+}
+
+/* RESPONSIVE DRAWER MODE FOR TABLETS & PHONES (<= 1024px) */
+@media (max-width: 1024px) {
+  .layout-wrapper {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+
+    app-sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 270px;
+      max-width: 82vw;
+      z-index: 1000;
+      transform: translateX(0);
+      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 8px 0 32px rgba(0, 0, 0, 0.7);
+      background: #0b1120;
+    }
+
+    &.collapsed {
+      app-sidebar {
+        transform: translateX(-100%);
+        width: 270px; /* Keep uniform width when off-screen */
+      }
+    }
+  }
+
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(4px);
+    z-index: 999;
+    animation: fadeInBackdrop 0.25s ease-out;
+  }
+}
+
+@keyframes fadeInBackdrop {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

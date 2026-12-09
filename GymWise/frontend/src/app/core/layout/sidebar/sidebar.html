@@ -1,0 +1,85 @@
+<div class="sidebar-header">
+  <div class="logo-container">
+    <span class="material-symbols-outlined logo-icon text-gradient">fitness_center</span>
+    <h2 class="logo-text" *ngIf="expanded()">GymWise</h2>
+  </div>
+  <button class="toggle-btn" (click)="onToggle()">
+    <span class="material-symbols-outlined">{{ expanded() ? 'menu_open' : 'menu' }}</span>
+  </button>
+</div>
+
+<nav class="sidebar-nav">
+  <ul class="nav-list">
+    <li class="nav-item">
+      <a routerLink="/dashboard" routerLinkActive="active" class="nav-link" (click)="onNavClick()">
+        <span class="material-symbols-outlined nav-icon">dashboard</span>
+        <span class="nav-text" *ngIf="expanded()">Panel Principal</span>
+      </a>
+    </li>
+    <li class="nav-item" *ngIf="hasMembersAccess">
+      <a routerLink="/members" routerLinkActive="active" class="nav-link" (click)="onNavClick()">
+        <span class="material-symbols-outlined nav-icon">group</span>
+        <span class="nav-text" *ngIf="expanded()">Socios</span>
+      </a>
+    </li>
+    <li class="nav-item">
+      <a routerLink="/machines" routerLinkActive="active" class="nav-link" (click)="onNavClick()">
+        <span class="material-symbols-outlined nav-icon">fitness_center</span>
+        <span class="nav-text" *ngIf="expanded()">Máquinas</span>
+      </a>
+    </li>
+    <li class="nav-item">
+      <a routerLink="/exercises" routerLinkActive="active" class="nav-link" (click)="onNavClick()">
+        <span class="material-symbols-outlined nav-icon">directions_run</span>
+        <span class="nav-text" *ngIf="expanded()">Ejercicios</span>
+      </a>
+    </li>
+    <li class="nav-item">
+      <a routerLink="/maintenance" routerLinkActive="active" class="nav-link" (click)="onNavClick()">
+        <span class="material-symbols-outlined nav-icon">build_circle</span>
+        <span class="nav-text" *ngIf="expanded()">Mantenimiento</span>
+      </a>
+    </li>
+    <li class="nav-item" *ngIf="isAdmin">
+      <a routerLink="/payments" routerLinkActive="active" class="nav-link" (click)="onNavClick()">
+        <span class="material-symbols-outlined nav-icon">payments</span>
+        <span class="nav-text" *ngIf="expanded()">Pagos y Caja</span>
+      </a>
+    </li>
+    <li class="nav-item">
+      <a routerLink="/classes" routerLinkActive="active" class="nav-link" (click)="onNavClick()">
+        <span class="material-symbols-outlined nav-icon">event_available</span>
+        <span class="nav-text" *ngIf="expanded()">Clases Grupales</span>
+      </a>
+    </li>
+    <li class="nav-item" *ngIf="canAccessVipAgenda">
+      <a routerLink="/vip-sessions" routerLinkActive="active" class="nav-link" (click)="onNavClick()">
+        <span class="material-symbols-outlined nav-icon">calendar_month</span>
+        <span class="nav-text" *ngIf="expanded()">Agenda VIP</span>
+      </a>
+    </li>
+    <li class="nav-item" *ngIf="isAdmin">
+      <a routerLink="/reports" routerLinkActive="active" class="nav-link" (click)="onNavClick()">
+        <span class="material-symbols-outlined nav-icon">monitoring</span>
+        <span class="nav-text" *ngIf="expanded()">Reportes</span>
+      </a>
+    </li>
+  </ul>
+</nav>
+
+<div class="sidebar-footer" [class.collapsed]="!expanded()">
+  <div class="user-info">
+    <div class="user-avatar" (click)="!expanded() ? logout() : null" [class.clickable]="!expanded()">
+      <img *ngIf="userImgUrl" [src]="userImgUrl" alt="Perfil de Usuario" class="avatar-img">
+      <span *ngIf="!userImgUrl" class="avatar-initial">{{ userName.charAt(0) | uppercase }}</span>
+    </div>
+    <div class="avatar-tooltip" *ngIf="!expanded()">Cerrar Sesión</div>
+    <div class="user-details" *ngIf="expanded()">
+      <span class="user-name">{{ userName }}</span>
+      <span class="user-role">{{ userRoleName }}</span>
+    </div>
+    <button class="logout-btn" (click)="logout()" title="Cerrar Sesión" *ngIf="expanded()">
+      <span class="material-symbols-outlined">logout</span>
+    </button>
+  </div>
+</div>

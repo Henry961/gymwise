@@ -1,0 +1,22 @@
+<ng-container *ngIf="authService.isAuthenticated() && !isStandaloneRoute(); else standaloneTemplate">
+  <div class="layout-wrapper" [class.collapsed]="!sidebarExpanded()">
+    <app-sidebar 
+      [expanded]="sidebarExpanded()"
+      (toggle)="toggleSidebar()">
+    </app-sidebar>
+
+    <main class="main-content">
+      <app-topbar (toggleMenu)="toggleSidebar()"></app-topbar>
+      <div class="scrollable-content">
+        <router-outlet></router-outlet>
+      </div>
+    </main>
+
+    <!-- Overlay backdrop for mobile/tablet drawer -->
+    <div class="sidebar-backdrop" *ngIf="sidebarExpanded()" (click)="toggleSidebar()"></div>
+  </div>
+</ng-container>
+
+<ng-template #standaloneTemplate>
+  <router-outlet></router-outlet>
+</ng-template>

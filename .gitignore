@@ -1,0 +1,21 @@
+# IDEs y editores
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+
+# Compilados y dependencias
+target/
+node_modules/
+dist/
+.angular/
+
+# Variables de entorno y backups locales
+.env
+.env.*
+gymwise_backup.sql
+
+# Archivos del sistema operativo
+.DS_Store
+Thumbs.db

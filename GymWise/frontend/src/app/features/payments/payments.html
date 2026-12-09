@@ -1,0 +1,756 @@
+<div class="payments-container">
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="header-titles">
+      <h2>Gestión de Pagos y Membresías</h2>
+      <p class="subtitle">
+        Control de cuotas, recaudación en caja y pasarelas de pago (Wompi / PayPal)
+        <span class="header-count-badge" *ngIf="!loading()">
+          &bull; Total: <strong>{{ memberCounts().total }}</strong> socios
+          <span class="filter-count-info" *ngIf="memberFilter() !== 'ALL' || memberSearch()">
+            &bull; Mostrando: <strong>{{ filteredMembers().length }}</strong> ({{ activeFilterLabel() }})
+          </span>
+        </span>
+      </p>
+    </div>
+  </div>
+
+  <!-- Financial & Membership KPIs -->
+  <div class="kpi-grid">
+    <div class="kpi-card glass-panel">
+      <div class="kpi-icon-box revenue">
+        <span class="material-symbols-outlined">payments</span>
+      </div>
+      <div class="kpi-info">
+        <span class="kpi-label">Total Recaudado</span>
+        <h3 class="kpi-value">{{ formatCurrency(kpis().totalRevenueCOP, 'COP') }}</h3>
+        <span class="kpi-trend positive">
+          <span class="material-symbols-outlined">trending_up</span> +14% este mes
+        </span>
+      </div>
+    </div>
+
+    <div class="kpi-card glass-panel">
+      <div class="kpi-icon-box dues">
+        <span class="material-symbols-outlined">pending_actions</span>
+      </div>
+      <div class="kpi-info">
+        <span class="kpi-label">Cuotas por Cobrar</span>
+        <h3 class="kpi-value text-warning">{{ formatCurrency(kpis().pendingDuesCOP, 'COP') }}</h3>
+        <span class="kpi-trend warning">
+          <span class="material-symbols-outlined">schedule</span> Pendiente de liquidar
+        </span>
+      </div>
+    </div>
+
+    <div class="kpi-card glass-panel">
+      <div class="kpi-icon-box members">
+        <span class="material-symbols-outlined">verified_user</span>
+      </div>
+      <div class="kpi-info">
+        <span class="kpi-label">Socios al Día</span>
+        <h3 class="kpi-value text-success">{{ kpis().activeMembers }}</h3>
+        <span class="kpi-trend positive">
+          <span class="material-symbols-outlined">check_circle</span> Membresías activas
+        </span>
+      </div>
+    </div>
+
+    <div class="kpi-card glass-panel">
+      <div class="kpi-icon-box alerts">
+        <span class="material-symbols-outlined">event_busy</span>
+      </div>
+      <div class="kpi-info">
+        <span class="kpi-label">Por Vencer / En Mora</span>
+        <h3 class="kpi-value text-danger">{{ kpis().expiringMembers }}</h3>
+        <span class="kpi-trend danger">
+          <span class="material-symbols-outlined">priority_high</span> Requieren renovación
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cuentas por Cobrar & Socios -->
+  <div class="tab-content glass-panel">
+    <div class="filter-toolbar">
+      <!-- Search -->
+      <div class="search-box">
+        <span class="material-symbols-outlined">search</span>
+        <input type="text" placeholder="Buscar socio por nombre, correo o documento..."
+               [ngModel]="memberSearch()" (ngModelChange)="memberSearch.set($event)">
+        <button 
+          *ngIf="memberSearch()" 
+          class="clear-search-btn" 
+          (click)="memberSearch.set('')" 
+          title="Limpiar búsqueda">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <!-- Filter Chips -->
+      <div class="chip-filters">
+        <button class="filter-chip" [class.active]="memberFilter() === 'ALL'" (click)="memberFilter.set('ALL')">
+          Todos
+          <span class="chip-count">{{ memberCounts().total }}</span>
+        </button>
+        <button class="filter-chip success" [class.active]="memberFilter() === 'AL_DIA'" (click)="memberFilter.set('AL_DIA')">
+          <span class="dot"></span> Al Día
+          <span class="chip-count">{{ memberCounts().alDia }}</span>
+        </button>
+        <button class="filter-chip warning" [class.active]="memberFilter() === 'POR_VENCER'" (click)="memberFilter.set('POR_VENCER')">
+          <span class="dot"></span> Por Vencer (&lt;5 días)
+          <span class="chip-count">{{ memberCounts().porVencer }}</span>
+        </button>
+        <button class="filter-chip danger" [class.active]="memberFilter() === 'VENCIDO'" (click)="memberFilter.set('VENCIDO')">
+          <span class="dot"></span> Vencidos / Deuda
+          <span class="chip-count">{{ memberCounts().vencidos }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Members Table -->
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Socio</th>
+            <th>Documento</th>
+            <th>Plan Actual</th>
+            <th>Vencimiento</th>
+            <th>Estado</th>
+            <th>Cuota Sugerida</th>
+            <th class="text-end">Acciones de Cobro</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngIf="loading()">
+            <td colspan="7" class="state-cell">Cargando socios y estados de membresía...</td>
+          </tr>
+          <tr *ngIf="!loading() && filteredMembers().length === 0">
+            <td colspan="7" class="state-cell">No se encontraron socios con el filtro seleccionado.</td>
+          </tr>
+          <tr *ngFor="let member of filteredMembers()">
+            <td>
+              <div class="member-profile-cell">
+                <img *ngIf="member.urlImg" [src]="member.urlImg" [alt]="member.fullName" class="avatar-img" (error)="member.urlImg = undefined">
+                <div *ngIf="!member.urlImg" class="avatar-circle">
+                  {{ member.fullName.charAt(0) }}
+                </div>
+                <div class="member-details">
+                  <span class="member-name">{{ member.fullName }}</span>
+                  <span class="member-email">{{ member.email }}</span>
+                </div>
+              </div>
+            </td>
+            <td>
+              <span class="doc-text">{{ member.document || 'N/A' }}</span>
+            </td>
+            <td>
+              <span class="plan-badge">{{ member.membershipName }}</span>
+            </td>
+            <td>
+              <div class="date-cell" *ngIf="member.expirationDate">
+                <span class="date-text">{{ member.expirationDate | date:'mediumDate' }}</span>
+                <span class="days-indicator" [ngClass]="{
+                  'text-success': member.daysRemaining > 5,
+                  'text-warning': member.daysRemaining >= 0 && member.daysRemaining <= 5,
+                  'text-danger': member.daysRemaining < 0
+                }">
+                  {{ member.daysRemaining >= 0 ? '(' + member.daysRemaining + ' días)' : '(Venció hace ' + (-member.daysRemaining) + ' d)' }}
+                </span>
+              </div>
+              <span class="text-muted" *ngIf="!member.expirationDate">Sin registro</span>
+            </td>
+            <td>
+              <span class="status-pill" [ngClass]="{
+                'status-success': member.status === 'AL_DIA',
+                'status-warning': member.status === 'POR_VENCER',
+                'status-danger': member.status === 'VENCIDO',
+                'status-muted': member.status === 'SIN_PLAN'
+              }">
+                <span class="indicator-dot"></span>
+                {{ member.status === 'AL_DIA' ? 'Al Día' : member.status === 'POR_VENCER' ? 'Por Vencer' : member.status === 'VENCIDO' ? 'Vencido' : 'Sin Plan' }}
+              </span>
+            </td>
+            <td>
+              <span class="amount-text">{{ formatCurrency(member.dueAmount, 'COP') }}</span>
+            </td>
+            <td class="text-end">
+              <div class="actions-group">
+                <button class="action-btn-cash" title="Cobrar en caja física" (click)="openCashModal(member)">
+                  <span class="material-symbols-outlined">payments</span>
+                  Cobrar Caja
+                </button>
+                <button class="action-btn-link" title="Generar link Wompi / PayPal" (click)="openOnlineModal(member)">
+                  <span class="material-symbols-outlined">share</span>
+                  Link PSE
+                </button>
+                <button class="action-btn-history" title="Ver historial de cobros del socio" (click)="openUserHistoryModal(member)">
+                  <span class="material-symbols-outlined">history</span>
+                  Historial
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- MODAL 1: REGISTRAR PAGO EN CAJA (RECEPCIÓN FÍSICA) -->
+<!-- ========================================================================= -->
+<div class="modal-overlay" *ngIf="showCashModal()" (click)="closeCashModal()">
+  <div class="modal-card" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title">
+        <span class="material-symbols-outlined title-icon">point_of_sale</span>
+        <h3>Registrar Pago en Caja (Recepción)</h3>
+      </div>
+      <button class="close-btn" (click)="closeCashModal()">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <!-- Member info (Fijo, solo lectura del socio seleccionado) -->
+      <div class="form-group" *ngIf="selectedMember() as member">
+        <label>Socio del Gimnasio</label>
+        <div class="locked-member-card">
+          <img *ngIf="member.urlImg" [src]="member.urlImg" [alt]="member.fullName" class="avatar-img" (error)="member.urlImg = undefined">
+          <div *ngIf="!member.urlImg" class="avatar-circle">
+            {{ member.fullName.charAt(0) }}
+          </div>
+          <div class="locked-details">
+            <span class="locked-name">{{ member.fullName }}</span>
+            <span class="locked-sub">{{ member.email }} &bull; Doc: {{ member.document || 'N/A' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Plan / Membership Concept -->
+      <div class="form-row">
+        <div class="form-group flex-1">
+          <label>Plan / Concepto</label>
+          <select [ngModel]="cashForm.membershipId" (ngModelChange)="onCashPlanChange($event)" class="styled-input">
+            <option *ngFor="let type of membershipTypes()" [ngValue]="type.id">
+              {{ type.nameMembership }}
+            </option>
+          </select>
+        </div>
+
+        <div class="form-group flex-1">
+          <label>Monto a Cobrar (COP)</label>
+          <input type="number" [(ngModel)]="cashForm.amount" class="styled-input" min="1000" step="1000">
+        </div>
+      </div>
+
+      <!-- Payment Method -->
+      <div class="form-group">
+        <label>Forma de Pago en Recepción</label>
+        <div class="radio-options-grid">
+          <label class="radio-card" [class.selected]="cashForm.paymentMethod === 'EFECTIVO'">
+            <input type="radio" name="cashMethod" value="EFECTIVO" [(ngModel)]="cashForm.paymentMethod">
+            <span class="material-symbols-outlined">payments</span>
+            <span>Efectivo</span>
+          </label>
+
+          <label class="radio-card" [class.selected]="cashForm.paymentMethod === 'DATAFONO'">
+            <input type="radio" name="cashMethod" value="DATAFONO" [(ngModel)]="cashForm.paymentMethod">
+            <span class="material-symbols-outlined">credit_card</span>
+            <span>Datáfono Físico</span>
+          </label>
+
+          <label class="radio-card" [class.selected]="cashForm.paymentMethod === 'TRANSFERENCIA'">
+            <input type="radio" name="cashMethod" value="TRANSFERENCIA" [(ngModel)]="cashForm.paymentMethod">
+            <span class="material-symbols-outlined">account_balance</span>
+            <span>Transferencia Directa</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Notes -->
+      <div class="form-group">
+        <label>Observaciones / Nota de Recibo</label>
+        <input type="text" [(ngModel)]="cashForm.notes" class="styled-input" placeholder="Ej: Renovación plan mensual en mostrador">
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn-cancel" (click)="closeCashModal()" [disabled]="isSubmitting()">Cancelar</button>
+      <button class="btn-submit" (click)="confirmCashPayment()" [disabled]="isSubmitting() || !cashForm.userId">
+        <span class="material-symbols-outlined" *ngIf="!isSubmitting()">check</span>
+        {{ isSubmitting() ? 'Registrando...' : 'Confirmar Cobro y Renovar Membresía' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- MODAL 2: PASARELA DE PAGO EN LÍNEA DIRECTO (PSE / TARJETA / LINK WOMPI)   -->
+<!-- ========================================================================= -->
+<div class="modal-overlay" *ngIf="showOnlineModal()" (click)="closeOnlineModal()">
+  <div class="modal-card online-gateway-modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title">
+        <span class="material-symbols-outlined title-icon">account_balance</span>
+        <h3>Pasarela de Pago en Línea (PSE &bull; Tarjeta &bull; Wompi)</h3>
+      </div>
+      <button class="close-btn" (click)="closeOnlineModal()">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <!-- Member info -->
+      <div class="form-group" *ngIf="selectedMember() as member">
+        <div class="locked-member-card">
+          <img *ngIf="member.urlImg" [src]="member.urlImg" [alt]="member.fullName" class="avatar-img" (error)="member.urlImg = undefined">
+          <div *ngIf="!member.urlImg" class="avatar-circle">
+            {{ member.fullName.charAt(0) }}
+          </div>
+          <div class="locked-details">
+            <span class="locked-name">{{ member.fullName }}</span>
+            <span class="locked-sub">{{ member.email }} &bull; Doc: {{ member.document || 'N/A' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mode Switcher: Direct Checkout vs Shareable Link -->
+      <div class="online-mode-switcher">
+        <button type="button" class="mode-switch-btn" [class.active]="onlineModalMode() === 'DIRECT'" (click)="onlineModalMode.set('DIRECT'); generatedLink.set(null)">
+          <span class="material-symbols-outlined">credit_score</span>
+          Pago en Línea Directo (PSE / Tarjeta)
+        </button>
+        <button type="button" class="mode-switch-btn" [class.active]="onlineModalMode() === 'LINK'" (click)="onlineModalMode.set('LINK'); pseBankStep.set(false)">
+          <span class="material-symbols-outlined">share</span>
+          Generar Link de Cobro (WhatsApp)
+        </button>
+      </div>
+
+      <!-- Plan & Amount Row -->
+      <div class="form-row" *ngIf="!generatedLink() && !pseBankStep()">
+        <div class="form-group flex-1">
+          <label>Plan a Renovar / Activar</label>
+          <select [ngModel]="onlineForm.membershipId" (ngModelChange)="onOnlinePlanChange($event)" class="styled-input">
+            <option *ngFor="let type of membershipTypes()" [ngValue]="type.id">
+              {{ type.nameMembership }}
+            </option>
+          </select>
+        </div>
+        <div class="form-group flex-1">
+          <label>Total a Pagar ({{ onlineForm.currency }})</label>
+          <input type="number" [(ngModel)]="onlineForm.amount" class="styled-input" min="1">
+        </div>
+      </div>
+
+      <!-- Payment Method Pills -->
+      <div class="form-group" *ngIf="!generatedLink() && !pseBankStep()">
+        <label>Selecciona el Medio de Pago Electrónico</label>
+        <div class="method-pills-grid">
+          <button type="button" class="method-pill-btn" [class.active]="onlineForm.paymentMethod === 'PSE'" (click)="selectOnlineMethod('PSE')">
+            <span class="pse-mini-badge">PSE</span>
+            <span>Débito Bancario PSE</span>
+          </button>
+          <button type="button" class="method-pill-btn" [class.active]="onlineForm.paymentMethod === 'CARD'" (click)="selectOnlineMethod('CARD')">
+            <span class="material-symbols-outlined">credit_card</span>
+            <span>Tarjeta Crédito / Débito</span>
+          </button>
+          <button type="button" class="method-pill-btn" [class.active]="onlineForm.paymentMethod === 'NEQUI'" (click)="selectOnlineMethod('NEQUI')">
+            <span class="material-symbols-outlined">smartphone</span>
+            <span>Nequi</span>
+          </button>
+          <button type="button" class="method-pill-btn" [class.active]="onlineForm.paymentMethod === 'PAYPAL_WALLET'" (click)="selectOnlineMethod('PAYPAL_WALLET')">
+            <span class="material-symbols-outlined">account_balance_wallet</span>
+            <span>PayPal (USD)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ========================================================= -->
+      <!-- MODO 1: PAGO DIRECTO EN LÍNEA (PSE / TARJETA / NEQUI)     -->
+      <!-- ========================================================= -->
+      <ng-container *ngIf="onlineModalMode() === 'DIRECT'">
+
+        <!-- 1A. FORMULARIO DIRECTO PSE (ACH COLOMBIA) -->
+        <div class="direct-method-box" *ngIf="onlineForm.paymentMethod === 'PSE' && !pseBankStep()">
+          <div class="pse-info-strip">
+            <span class="pse-circle">PSE</span>
+            <div>
+              <strong>Pagos Seguros en Línea (ACH Colombia)</strong>
+              <p>Selecciona el banco del titular para autorizar el débito inmediato de su cuenta.</p>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label>Banco Autorizado ACH *</label>
+              <select [(ngModel)]="onlineForm.bankCode" class="styled-input">
+                <option *ngFor="let b of pseBanks()" [value]="b.code">{{ b.name }}</option>
+              </select>
+            </div>
+            <div class="form-group flex-1">
+              <label>Tipo de Persona *</label>
+              <select [(ngModel)]="onlineForm.personType" class="styled-input">
+                <option value="NATURAL">Persona Natural</option>
+                <option value="JURIDICA">Persona Jurídica</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label>Tipo de Documento *</label>
+              <select [(ngModel)]="onlineForm.documentType" class="styled-input">
+                <option value="CC">Cédula de Ciudadanía (CC)</option>
+                <option value="CE">Cédula de Extranjería (CE)</option>
+                <option value="NIT">NIT Empresarial</option>
+              </select>
+            </div>
+            <div class="form-group flex-1">
+              <label>Número de Documento *</label>
+              <input type="text" [(ngModel)]="onlineForm.documentNumber" class="styled-input" placeholder="1020456789">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label>Correo Registrado en PSE *</label>
+              <input type="email" [(ngModel)]="onlineForm.customerEmail" class="styled-input">
+            </div>
+            <div class="form-group flex-1">
+              <label>Celular *</label>
+              <input type="text" [(ngModel)]="onlineForm.customerPhone" class="styled-input">
+            </div>
+          </div>
+        </div>
+
+        <!-- 1A-STEP 2: AUTENTICACIÓN EN SUCURSAL VIRTUAL BANCARIA PSE -->
+        <div class="pse-bank-auth-box" *ngIf="onlineForm.paymentMethod === 'PSE' && pseBankStep()">
+          <div class="bank-auth-header">
+            <div>
+              <span class="bank-tag">SUCURSAL VIRTUAL PSE</span>
+              <h4>{{ selectedBankName() }} &bull; Autorización de Débito ACH</h4>
+            </div>
+            <span class="cus-code">{{ cusPreview() }}</span>
+          </div>
+
+          <div class="bank-auth-details">
+            <div><span>Comercio:</span> <strong>GYMWISE FITNESS S.A.S.</strong></div>
+            <div><span>Titular:</span> <strong>{{ onlineForm.customerName }} ({{ onlineForm.documentType }} {{ onlineForm.documentNumber }})</strong></div>
+            <div><span>Monto a Debitar:</span> <strong class="text-success">{{ formatCurrency(onlineForm.amount, onlineForm.currency) }}</strong></div>
+            <div><span>Cuenta Origen:</span> <strong>Cuenta de Ahorros ****8492 (Saldo Disponible)</strong></div>
+          </div>
+        </div>
+
+        <!-- 1B. FORMULARIO DIRECTO DE TARJETA DE CRÉDITO / DÉBITO -->
+        <div class="direct-method-box" *ngIf="onlineForm.paymentMethod === 'CARD'">
+          <div class="mini-card-preview" [ngClass]="detectedCardBrand().toLowerCase()">
+            <div class="mc-top">
+              <span class="mc-chip"></span>
+              <span class="mc-brand">{{ detectedCardBrand() }}</span>
+            </div>
+            <div class="mc-number">{{ onlineForm.cardNumber || '•••• •••• •••• ••••' }}</div>
+            <div class="mc-bottom">
+              <span>{{ onlineForm.cardHolder || 'TITULAR DE LA TARJETA' }}</span>
+              <span>{{ onlineForm.cardExpiry || 'MM/AA' }}</span>
+            </div>
+          </div>
+
+          <div class="demo-autofill-row">
+            <span>Autocompletar tarjeta de prueba:</span>
+            <button type="button" class="btn-autofill" (click)="fillDemoCard('VISA')">Visa Demo</button>
+            <button type="button" class="btn-autofill" (click)="fillDemoCard('MASTERCARD')">Mastercard Demo</button>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label>Número de Tarjeta *</label>
+              <input type="text" [ngModel]="onlineForm.cardNumber" (input)="formatCardNumber($event)" class="styled-input font-mono" placeholder="4532 •••• •••• ••••" maxlength="19">
+            </div>
+            <div class="form-group flex-1">
+              <label>Nombre en la Tarjeta *</label>
+              <input type="text" [(ngModel)]="onlineForm.cardHolder" class="styled-input" placeholder="NOMBRE Y APELLIDO">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label>Vencimiento (MM/AA) *</label>
+              <input type="text" [ngModel]="onlineForm.cardExpiry" (input)="formatCardExpiry($event)" class="styled-input font-mono" placeholder="08/29" maxlength="5">
+            </div>
+            <div class="form-group flex-1">
+              <label>CVV *</label>
+              <input type="password" [(ngModel)]="onlineForm.cardCvv" class="styled-input font-mono" placeholder="•••" maxlength="4">
+            </div>
+            <div class="form-group flex-1">
+              <label>Cuotas *</label>
+              <select [(ngModel)]="onlineForm.installments" class="styled-input">
+                <option [ngValue]="1">1 cuota</option>
+                <option [ngValue]="3">3 cuotas</option>
+                <option [ngValue]="6">6 cuotas</option>
+                <option [ngValue]="12">12 cuotas</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- 1C. NEQUI / PAYPAL -->
+        <div class="direct-method-box" *ngIf="onlineForm.paymentMethod === 'NEQUI' || onlineForm.paymentMethod === 'PAYPAL_WALLET'">
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label>{{ onlineForm.paymentMethod === 'NEQUI' ? 'Celular Nequi a Debitar *' : 'Correo Cuenta PayPal *' }}</label>
+              <input *ngIf="onlineForm.paymentMethod === 'NEQUI'" type="text" [(ngModel)]="onlineForm.customerPhone" class="styled-input" placeholder="300 123 4567">
+              <input *ngIf="onlineForm.paymentMethod === 'PAYPAL_WALLET'" type="email" [(ngModel)]="onlineForm.customerEmail" class="styled-input" placeholder="socio@paypal.com">
+            </div>
+            <div class="form-group flex-1">
+              <label>Documento del Socio</label>
+              <input type="text" [(ngModel)]="onlineForm.documentNumber" class="styled-input">
+            </div>
+          </div>
+        </div>
+      </ng-container>
+
+      <!-- ========================================================= -->
+      <!-- MODO 2: GENERAR LINK DE COBRO PARA WHATSAPP / CHECKOUT    -->
+      <!-- ========================================================= -->
+      <ng-container *ngIf="onlineModalMode() === 'LINK'">
+        <div class="form-row" *ngIf="!generatedLink()">
+          <div class="form-group flex-1">
+            <label>Correo Electrónico del Socio</label>
+            <input type="email" [(ngModel)]="onlineForm.customerEmail" class="styled-input">
+          </div>
+          <div class="form-group flex-1">
+            <label>WhatsApp / Teléfono</label>
+            <input type="text" [(ngModel)]="onlineForm.customerPhone" class="styled-input">
+          </div>
+        </div>
+
+        <div *ngIf="generatedLink()" class="generated-link-panel">
+          <div class="link-success-banner">
+            <span class="material-symbols-outlined success-icon">check_circle</span>
+            <h4>¡Enlace de Pasarela PSE / Tarjeta Generado!</h4>
+            <p>El socio puede abrir esta pasarela para pagar con PSE, Tarjeta, Nequi o PayPal.</p>
+          </div>
+
+          <div class="link-display-box">
+            <input type="text" [value]="generatedLink()" readonly class="link-input">
+            <button class="btn-copy" (click)="copyLink()">
+              <span class="material-symbols-outlined">content_copy</span>
+              {{ linkCopied() ? '¡Copiado!' : 'Copiar' }}
+            </button>
+          </div>
+
+          <div class="share-actions">
+            <button type="button" class="btn-open-checkout" (click)="openGeneratedCheckoutPage()">
+              <span class="material-symbols-outlined">open_in_new</span>
+              Abrir Pasarela de Pago Ahora
+            </button>
+            <button type="button" class="btn-whatsapp" (click)="shareWhatsApp()">
+              <span class="material-symbols-outlined">send</span>
+              Compartir por WhatsApp
+            </button>
+          </div>
+        </div>
+      </ng-container>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn-cancel" (click)="pseBankStep() ? pseBankStep.set(false) : closeOnlineModal()">
+        {{ pseBankStep() ? 'Atrás' : (generatedLink() ? 'Cerrar' : 'Cancelar') }}
+      </button>
+
+      <!-- Buttons for Direct Online Payment -->
+      <ng-container *ngIf="onlineModalMode() === 'DIRECT'">
+        <button class="btn-submit" *ngIf="onlineForm.paymentMethod === 'PSE' && !pseBankStep()" (click)="proceedToPseBankPortal()">
+          <span class="material-symbols-outlined">account_balance</span>
+          Ir al Banco {{ selectedBankName() }} (PSE) &rarr;
+        </button>
+
+        <button class="btn-submit" *ngIf="onlineForm.paymentMethod !== 'PSE' || pseBankStep()" (click)="processDirectOnlinePayment()" [disabled]="isSubmitting()">
+          <span class="material-symbols-outlined" *ngIf="!isSubmitting()">verified_user</span>
+          {{ isSubmitting() ? 'Procesando en Pasarela...' : (pseBankStep() ? 'Autorizar Débito PSE y Renovar' : 'Procesar Pago Online y Renovar') }}
+        </button>
+      </ng-container>
+
+      <!-- Button for Generating Link -->
+      <button class="btn-submit" *ngIf="onlineModalMode() === 'LINK' && !generatedLink()" (click)="generateOnlineLink()" [disabled]="isSubmitting() || !onlineForm.userId">
+        <span class="material-symbols-outlined" *ngIf="!isSubmitting()">link</span>
+        {{ isSubmitting() ? 'Generando...' : 'Crear Enlace de Pasarela' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- MODAL 3: HISTORIAL INDIVIDUAL DE PAGOS DEL SOCIO -->
+<!-- ========================================================================= -->
+<div class="modal-overlay" *ngIf="showUserHistoryModal()" (click)="closeUserHistoryModal()">
+  <div class="modal-card history-modal-card" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title">
+        <span class="material-symbols-outlined title-icon">history</span>
+        <h3>Historial de Pagos del Socio</h3>
+      </div>
+      <button class="close-btn" (click)="closeUserHistoryModal()">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <!-- Socio Seleccionado -->
+      <div class="locked-member-card user-history-header" *ngIf="selectedMember() as member">
+        <img *ngIf="member.urlImg" [src]="member.urlImg" [alt]="member.fullName" class="avatar-img" (error)="member.urlImg = undefined">
+        <div *ngIf="!member.urlImg" class="avatar-circle">
+          {{ member.fullName.charAt(0) }}
+        </div>
+        <div class="locked-details">
+          <div class="locked-name-row">
+            <span class="locked-name">{{ member.fullName }}</span>
+            <span class="plan-badge">{{ member.membershipName }}</span>
+          </div>
+          <span class="locked-sub">{{ member.email }} &bull; Doc: {{ member.document || 'N/A' }}</span>
+        </div>
+      </div>
+
+      <!-- Loader -->
+      <div class="history-loading-box" *ngIf="userHistoryLoading()">
+        <div class="spinner"></div>
+        <p>Consultando historial de pagos del socio...</p>
+      </div>
+
+      <!-- Empty state -->
+      <div class="history-empty-box" *ngIf="!userHistoryLoading() && userTransactions().length === 0">
+        <span class="material-symbols-outlined empty-icon">receipt_long</span>
+        <h4>Sin Pagos Registrados</h4>
+        <p>Este socio aún no cuenta con transacciones o cobros registrados en el sistema.</p>
+      </div>
+
+      <!-- Transactions table -->
+      <div class="table-responsive user-history-table-wrapper" *ngIf="!userHistoryLoading() && userTransactions().length > 0">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Referencia</th>
+              <th>Fecha & Hora</th>
+              <th>Método / Pasarela</th>
+              <th>Monto</th>
+              <th>Estado</th>
+              <th class="text-end">Comprobante</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let tx of userTransactions()">
+              <td>
+                <span class="ref-badge">{{ tx.reference }}</span>
+              </td>
+              <td>
+                <span class="date-text">{{ tx.createdAt | date:'short' }}</span>
+              </td>
+              <td>
+                <span class="method-tag">
+                  <span class="material-symbols-outlined method-icon">
+                    {{ tx.paymentMethod === 'PSE' ? 'account_balance' : tx.paymentMethod === 'CARD' ? 'credit_card' : tx.paymentMethod === 'PAYPAL_WALLET' ? 'wallet' : 'payments' }}
+                  </span>
+                  {{ tx.paymentMethod || 'Efectivo' }}
+                  <span class="gateway-mini" *ngIf="tx.gateway">({{ tx.gateway }})</span>
+                </span>
+              </td>
+              <td>
+                <span class="amount-highlight">{{ formatCurrency(tx.amountInCents / 100, tx.currency) }}</span>
+              </td>
+              <td>
+                <span class="status-pill" [ngClass]="{
+                  'status-success': tx.status === 'APPROVED',
+                  'status-warning': tx.status === 'PENDING' || tx.status === 'PROCESSING',
+                  'status-danger': tx.status === 'DECLINED' || tx.status === 'ERROR',
+                  'status-muted': tx.status === 'VOIDED' || tx.status === 'EXPIRED'
+                }">
+                  <span class="indicator-dot"></span>
+                  {{ tx.status === 'APPROVED' ? 'Aprobado' : tx.status === 'PENDING' ? 'Pendiente' : tx.status === 'DECLINED' ? 'Rechazado' : tx.status }}
+                </span>
+              </td>
+              <td class="text-end">
+                <button class="action-btn-view" (click)="openReceiptModal(tx)" title="Ver e imprimir recibo digital">
+                  <span class="material-symbols-outlined">receipt</span>
+                  Ver Recibo
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn-cancel" (click)="closeUserHistoryModal()">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- MODAL 4: RECIBO DIGITAL DE PAGO (COMPROBANTE LIMPIO - APILADO ARRIBA) -->
+<!-- ========================================================================= -->
+<div class="modal-overlay receipt-modal-overlay" *ngIf="showReceiptModal()" (click)="closeReceiptModal()">
+  <div class="receipt-card" (click)="$event.stopPropagation()">
+    <!-- Receipt Ticket -->
+    <div class="ticket-header">
+      <div class="gym-brand">
+        <span class="brand-title">GymWise</span>
+        <span class="brand-sub">Comprobante Oficial de Pago</span>
+      </div>
+      <div class="stamp-approved">
+        <span class="material-symbols-outlined">verified</span>
+        <span>PAGADO</span>
+      </div>
+    </div>
+
+    <div class="ticket-body" *ngIf="selectedTransaction() as tx">
+      <div class="ticket-row">
+        <span class="t-label">Referencia:</span>
+        <span class="t-value font-mono">{{ tx.reference }}</span>
+      </div>
+      <div class="ticket-row">
+        <span class="t-label">Fecha y Hora:</span>
+        <span class="t-value">{{ tx.createdAt | date:'medium' }}</span>
+      </div>
+      <div class="ticket-row">
+        <span class="t-label">Cliente / Email:</span>
+        <span class="t-value">{{ tx.customerEmail }}</span>
+      </div>
+      <div class="ticket-row">
+        <span class="t-label">Medio de Pago:</span>
+        <span class="t-value">{{ tx.paymentMethod }} ({{ tx.gateway }})</span>
+      </div>
+      <div class="ticket-row" *ngIf="tx.metadata?.['bankName']">
+        <span class="t-label">Banco PSE / CUS:</span>
+        <span class="t-value">{{ tx.metadata?.['bankName'] }} &bull; {{ tx.metadata?.['cusCode'] }}</span>
+      </div>
+      <div class="ticket-row" *ngIf="tx.metadata?.['cardLast4']">
+        <span class="t-label">Tarjeta:</span>
+        <span class="t-value">{{ tx.metadata?.['cardBrand'] }} **** {{ tx.metadata?.['cardLast4'] }} ({{ tx.metadata?.['installments'] || 1 }} cuota/s)</span>
+      </div>
+      <div class="ticket-row" *ngIf="tx.metadata?.['authorizationCode']">
+        <span class="t-label">Código Autorización:</span>
+        <span class="t-value font-mono">{{ tx.metadata?.['authorizationCode'] }}</span>
+      </div>
+      <div class="ticket-divider"></div>
+      <div class="ticket-total-row">
+        <span class="t-total-label">TOTAL CANCELADO:</span>
+        <span class="t-total-value">{{ formatCurrency(tx.amountInCents / 100, tx.currency) }}</span>
+      </div>
+      <div class="ticket-footer-note">
+        <p>Este recibo certifica la activación o renovación de servicios en GymWise.</p>
+      </div>
+    </div>
+
+    <div class="ticket-actions">
+      <button class="btn-cancel" (click)="closeReceiptModal()">Cerrar</button>
+      <button class="btn-print" (click)="printReceipt()">
+        <span class="material-symbols-outlined">print</span>
+        Imprimir / Guardar
+      </button>
+    </div>
+  </div>
+</div>

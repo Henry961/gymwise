@@ -1,0 +1,254 @@
+<div class="exercises-container">
+  <div class="page-header">
+    <div class="header-titles">
+      <h2>Biblioteca de Ejercicios</h2>
+      <p class="subtitle" *ngIf="!loading()">
+        Total: <strong>{{ muscleCounts()['total'] }}</strong> ejercicios registrados
+        <span class="filter-count-info" *ngIf="selectedMuscle() !== 'ALL' || searchQuery()">
+          &bull; Mostrando: <strong>{{ filteredExercises().length }}</strong> ({{ selectedMuscle() === 'ALL' ? 'Todos' : selectedMuscle() }})
+        </span>
+      </p>
+    </div>
+    <button class="btn-primary" (click)="openModal()" *ngIf="isAdmin()">
+      <span class="material-symbols-outlined">add</span>
+      Registrar Ejercicio
+    </button>
+  </div>
+
+  <div class="glass-panel table-container">
+    <div class="filter-toolbar">
+      <div class="search-box">
+        <span class="material-symbols-outlined">search</span>
+        <input 
+          type="text" 
+          placeholder="Buscar ejercicio por nombre, músculo o descripción..." 
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event)"
+        />
+        <button 
+          *ngIf="searchQuery()" 
+          class="clear-search-btn" 
+          (click)="searchQuery.set('')" 
+          title="Limpiar búsqueda">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div class="chip-filters">
+        <button class="filter-chip" [class.active]="selectedMuscle() === 'ALL'" (click)="selectedMuscle.set('ALL')">
+          Todos
+          <span class="chip-count">{{ muscleCounts()['total'] }}</span>
+        </button>
+        <button 
+          *ngFor="let group of muscleGroups" 
+          class="filter-chip" 
+          [ngClass]="getMuscleClass(group)"
+          [class.active]="selectedMuscle() === group" 
+          (click)="selectedMuscle.set(group)">
+          <span class="dot"></span> {{ group }}
+          <span class="chip-count">{{ muscleCounts()[group] || 0 }}</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Imagen</th>
+            <th>Ejercicio</th>
+            <th>Músculo Objetivo</th>
+            <th>Descripción Técnica</th>
+            <th>Video</th>
+            <th *ngIf="isAdmin()">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngIf="loading()">
+            <td [attr.colspan]="isAdmin() ? 6 : 5" class="state-cell">Cargando ejercicios...</td>
+          </tr>
+          <tr *ngIf="!loading() && filteredExercises().length === 0">
+            <td [attr.colspan]="isAdmin() ? 6 : 5" class="state-cell">No se encontraron ejercicios que coincidan con la búsqueda o filtro.</td>
+          </tr>
+          <tr *ngFor="let exercise of filteredExercises()">
+            <td>
+              <div class="exercise-img-wrapper" [class.clickable]="exercise.urlImg" (click)="viewImage(exercise.urlImg)">
+                <img [src]="exercise.urlImg" [alt]="exercise.name" class="exercise-img" *ngIf="exercise.urlImg">
+                <div class="exercise-img-placeholder" *ngIf="!exercise.urlImg">
+                  <span class="material-symbols-outlined">directions_run</span>
+                </div>
+                <div class="expand-overlay" *ngIf="exercise.urlImg">
+                  <span class="material-symbols-outlined">zoom_in</span>
+                </div>
+              </div>
+            </td>
+            <td class="fw-bold">{{ exercise.name }}</td>
+            <td>
+              <span class="muscle-badge" [ngClass]="getMuscleClass(exercise.targetMuscle)">
+                {{ exercise.targetMuscle || 'General' }}
+              </span>
+            </td>
+            <td class="description-cell" [title]="exercise.description">{{ exercise.description }}</td>
+            <td>
+              <button class="btn-play-video" *ngIf="exercise.urlVideo" (click)="playVideo(exercise.urlVideo)" title="Reproducir Video">
+                <span class="material-symbols-outlined">play_circle</span>
+                Ver Video
+              </button>
+              <span *ngIf="!exercise.urlVideo" class="text-muted">-</span>
+            </td>
+            <td *ngIf="isAdmin()" class="actions-cell">
+              <button class="action-btn edit" title="Editar" (click)="openModal(exercise)">
+                <span class="material-symbols-outlined">edit</span>
+              </button>
+              <button class="action-btn delete" title="Eliminar" (click)="deleteExercise(exercise.id)">
+                <span class="material-symbols-outlined">delete</span>
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Image Modal Overlay -->
+<div class="modal-overlay" *ngIf="showImageModal()" (click)="closeImageModal()">
+  <div class="image-modal-content" (click)="$event.stopPropagation()">
+    <button class="close-video-btn" (click)="closeImageModal()">
+      <span class="material-symbols-outlined">close</span>
+    </button>
+    <img [src]="currentImageUrl()" alt="Exercise Image" class="large-image-viewer">
+  </div>
+</div>
+
+<!-- Video Player Modal Overlay -->
+<div class="modal-overlay" *ngIf="showVideoModal()" (click)="closeVideoModal()">
+  <div class="video-modal-content" (click)="$event.stopPropagation()">
+    <button class="close-video-btn" (click)="closeVideoModal()">
+      <span class="material-symbols-outlined">close</span>
+    </button>
+    <video controls autoplay class="large-video-player" [src]="currentVideoUrl()">
+      Your browser does not support the video tag.
+    </video>
+  </div>
+</div>
+
+<!-- Form Modal Overlay -->
+<div class="modal-overlay" *ngIf="showModal()" (click)="closeModal()">
+  <div class="modal-content glass-panel" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>
+        <span class="material-symbols-outlined header-icon">fitness_center</span>
+        {{ isEditing() ? 'Editar Ejercicio' : 'Registrar Nuevo Ejercicio' }}
+      </h3>
+      <button type="button" class="close-btn" (click)="closeModal()">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+    
+    <form [formGroup]="exerciseForm" (ngSubmit)="saveExercise()" class="exercise-form">
+      <div class="form-grid">
+        <div class="form-group full-width">
+          <label>Nombre del Ejercicio</label>
+          <input type="text" formControlName="name" placeholder="Ej. Press de Banca Plano"
+                 [class.is-invalid]="exerciseForm.get('name')?.invalid && exerciseForm.get('name')?.touched">
+          <small class="field-error" *ngIf="exerciseForm.get('name')?.invalid && exerciseForm.get('name')?.touched">
+            <span *ngIf="exerciseForm.get('name')?.errors?.['required']">Requerido.</span>
+          </small>
+        </div>
+
+        <div class="form-group full-width">
+          <label>Músculo Objetivo</label>
+          <select formControlName="targetMuscle" class="form-select"
+                  [class.is-invalid]="exerciseForm.get('targetMuscle')?.invalid && exerciseForm.get('targetMuscle')?.touched">
+            <option *ngFor="let group of muscleGroups" [value]="group">
+              {{ group }}
+            </option>
+          </select>
+          <small class="field-error" *ngIf="exerciseForm.get('targetMuscle')?.invalid && exerciseForm.get('targetMuscle')?.touched">
+            <span *ngIf="exerciseForm.get('targetMuscle')?.errors?.['required']">Requerido.</span>
+          </small>
+        </div>
+        
+        <div class="form-group full-width">
+          <label>Descripción y Técnica</label>
+          <textarea formControlName="description" rows="3" placeholder="Describe la postura, ejecución y puntos clave..."
+                    [class.is-invalid]="exerciseForm.get('description')?.invalid && exerciseForm.get('description')?.touched"></textarea>
+          <small class="field-error" *ngIf="exerciseForm.get('description')?.invalid && exerciseForm.get('description')?.touched">
+            <span *ngIf="exerciseForm.get('description')?.errors?.['required']">Requerido.</span>
+          </small>
+        </div>
+
+        <div class="form-group full-width">
+          <label>Imagen del Ejercicio {{ isEditing() ? '(Dejar en blanco para conservar actual)' : '(Opcional)' }}</label>
+          <div class="custom-file-upload">
+            <input 
+              type="file" 
+              #imageInput 
+              id="exerciseImageFile"
+              (change)="onImageSelected($event)" 
+              accept="image/*" 
+              class="file-input-hidden">
+            <label 
+              for="exerciseImageFile" 
+              class="file-upload-btn" 
+              [class.has-file]="!!selectedImageFileName()"
+              [title]="selectedImageFileName() || 'Seleccionar imagen del ejercicio...'">
+              <span class="material-symbols-outlined file-icon">{{ selectedImageFileName() ? 'check_circle' : 'image' }}</span>
+              <span class="file-label-text">{{ selectedImageFileName() || 'Seleccionar imagen del ejercicio...' }}</span>
+              <button 
+                type="button" 
+                class="btn-clear-file" 
+                *ngIf="selectedImageFileName()" 
+                (click)="clearSelectedImage($event)" 
+                title="Quitar archivo">
+                <span class="material-symbols-outlined">close</span>
+              </button>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group full-width">
+          <label>Video Demostrativo {{ isEditing() ? '(Dejar en blanco para conservar actual)' : '(Opcional)' }}</label>
+          <div class="custom-file-upload">
+            <input 
+              type="file" 
+              #videoInput 
+              id="exerciseVideoFile"
+              (change)="onVideoSelected($event)" 
+              accept="video/*" 
+              class="file-input-hidden">
+            <label 
+              for="exerciseVideoFile" 
+              class="file-upload-btn" 
+              [class.has-file]="!!selectedVideoFileName()"
+              [title]="selectedVideoFileName() || 'Seleccionar video del ejercicio...'">
+              <span class="material-symbols-outlined file-icon">{{ selectedVideoFileName() ? 'check_circle' : 'videocam' }}</span>
+              <span class="file-label-text">{{ selectedVideoFileName() || 'Seleccionar video del ejercicio...' }}</span>
+              <button 
+                type="button" 
+                class="btn-clear-file" 
+                *ngIf="selectedVideoFileName()" 
+                (click)="clearSelectedVideo($event)" 
+                title="Quitar archivo">
+                <span class="material-symbols-outlined">close</span>
+              </button>
+            </label>
+          </div>
+        </div>
+      </div>
+      
+      <div *ngIf="errorMessage()" class="error-message">
+        {{ errorMessage() }}
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-cancel" (click)="closeModal()">Cancelar</button>
+        <button type="submit" class="btn-primary" [disabled]="exerciseForm.invalid">
+          <span class="material-symbols-outlined">save</span>
+          {{ isEditing() ? 'Actualizar Ejercicio' : 'Guardar Ejercicio' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

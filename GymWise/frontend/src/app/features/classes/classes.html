@@ -1,0 +1,888 @@
+<div class="classes-container">
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="header-titles">
+      <h2>Group Classes & Schedules</h2>
+      <p class="subtitle" *ngIf="!loading()">
+        Total: <strong>{{ classCounts()['total'] }}</strong> sesiones programadas &bull;
+        <strong>{{ catalog().length }}</strong> disciplinas en catálogo
+      </p>
+    </div>
+
+    <div class="header-actions">
+      <!-- View Mode Toggle -->
+      <div class="view-toggle glass-panel">
+        <button 
+          class="toggle-btn" 
+          [class.active]="viewMode() === 'calendar'" 
+          (click)="viewMode.set('calendar')"
+          title="Vista Calendario Semanal">
+          <span class="material-symbols-outlined">calendar_month</span>
+          <span class="btn-text">Calendario</span>
+        </button>
+        <button 
+          class="toggle-btn" 
+          [class.active]="viewMode() === 'cards'" 
+          (click)="viewMode.set('cards')"
+          title="Vista Tarjetas y Filtros">
+          <span class="material-symbols-outlined">grid_view</span>
+          <span class="btn-text">Tarjetas</span>
+        </button>
+      </div>
+
+      <!-- Manage Catalog Button -->
+      <button class="btn-secondary" (click)="openCatalogModal()" *ngIf="isAdmin()">
+        <span class="material-symbols-outlined">category</span>
+        Catálogo
+      </button>
+
+      <!-- Add New Schedule Button -->
+      <button class="btn-primary" (click)="openScheduleModal()" *ngIf="isAdmin()">
+        <span class="material-symbols-outlined">add</span>
+        Programar Clase
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div class="loading-state glass-panel" *ngIf="loading()">
+    <span class="material-symbols-outlined spin">progress_activity</span>
+    <p>Cargando programación de clases...</p>
+  </div>
+
+  <!-- Content when loaded -->
+  <div *ngIf="!loading()">
+
+    <!-- ======================================================== -->
+    <!-- VIEW 1: WEEKLY CALENDAR -->
+    <!-- ======================================================== -->
+    <div class="calendar-view-wrapper" *ngIf="viewMode() === 'calendar'">
+      <!-- Calendar Navigation Bar -->
+      <div class="calendar-nav glass-panel">
+        <div class="nav-controls">
+          <button class="nav-arrow" (click)="prevWeek()" title="Semana anterior">
+            <span class="material-symbols-outlined">chevron_left</span>
+          </button>
+          <span class="range-title">{{ weekRangeLabel() }}</span>
+          <button class="nav-arrow" (click)="nextWeek()" title="Semana siguiente">
+            <span class="material-symbols-outlined">chevron_right</span>
+          </button>
+          <button 
+            class="btn-today" 
+            *ngIf="currentWeekOffset() !== 0" 
+            (click)="resetToCurrentWeek()">
+            Esta Semana
+          </button>
+        </div>
+
+        <div class="calendar-legend">
+          <span class="legend-item"><span class="dot available"></span> Disponible</span>
+          <span class="legend-item"><span class="dot warning"></span> Últimos cupos</span>
+          <span class="legend-item"><span class="dot full"></span> Lleno</span>
+        </div>
+      </div>
+
+      <!-- 7-Day Grid -->
+      <div class="week-grid">
+        <div 
+          class="day-column glass-panel" 
+          *ngFor="let day of weekDays()" 
+          [class.today]="day.isToday">
+          
+          <div class="day-header">
+            <div class="day-info">
+              <span class="day-name">{{ day.dayShortName }}</span>
+              <span class="day-num" [class.highlight]="day.isToday">{{ day.dayNumber }}</span>
+            </div>
+            <span class="today-pill" *ngIf="day.isToday">Hoy</span>
+          </div>
+
+          <div class="day-schedule-list">
+            <div 
+              class="calendar-card" 
+              *ngFor="let schedule of day.schedules"
+              [ngClass]="getClassTheme(schedule.className)"
+              (click)="openEnrollmentModal(schedule)">
+              
+              <div class="card-time-row">
+                <span class="time-badge">
+                  <span class="material-symbols-outlined">schedule</span>
+                  {{ formatTime(schedule.startTime) }} - {{ formatTime(schedule.endTime) }}
+                </span>
+              </div>
+
+              <h4 class="class-title" [title]="schedule.className">{{ schedule.className }}</h4>
+
+              <div class="card-room-row">
+                <span class="room-pill" [title]="schedule.room">
+                  <span class="material-symbols-outlined">meeting_room</span>
+                  {{ schedule.room }}
+                </span>
+              </div>
+
+              <div class="card-instructor" [title]="schedule.instructorName">
+                <img [src]="schedule.instructorImg" alt="Instructor" class="mini-avatar" *ngIf="schedule.instructorImg">
+                <div class="mini-avatar placeholder" *ngIf="!schedule.instructorImg">
+                  {{ schedule.instructorName?.charAt(0) || 'I' }}
+                </div>
+                <span class="inst-name">{{ schedule.instructorName }}</span>
+              </div>
+
+              <!-- Capacity bar -->
+              <div class="capacity-wrapper">
+                <div class="capacity-text">
+                  <span>Aforo</span>
+                  <strong [class.text-danger]="(schedule.enrolledCount || 0) >= schedule.maxCapacity">
+                    {{ schedule.enrolledCount || 0 }}/{{ schedule.maxCapacity }}
+                  </strong>
+                </div>
+                <div class="capacity-track">
+                  <div 
+                    class="capacity-fill" 
+                    [style.width.%]="getCapacityInfo(schedule.enrolledCount, schedule.maxCapacity).percent"
+                    [ngClass]="'fill-' + getCapacityInfo(schedule.enrolledCount, schedule.maxCapacity).status">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Empty Day State -->
+            <div class="empty-day" *ngIf="day.schedules.length === 0">
+              <span class="material-symbols-outlined">event_busy</span>
+              <span>Sin clases</span>
+              <button 
+                class="btn-add-day-schedule" 
+                *ngIf="isAdmin() && !day.isPastOrToday" 
+                (click)="openScheduleModal(undefined, day.dateStr)">
+                + Programar
+              </button>
+            </div>
+
+            <!-- Add Schedule Button when Day has Classes -->
+            <button 
+              class="btn-add-day-schedule with-schedules" 
+              *ngIf="isAdmin() && day.schedules.length > 0 && !day.isPastOrToday" 
+              (click)="openScheduleModal(undefined, day.dateStr)"
+              title="Programar nueva clase para este día">
+              + Programar
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- VIEW 2: CARDS & LIST VIEW -->
+    <!-- ======================================================== -->
+    <div class="cards-view-wrapper" *ngIf="viewMode() === 'cards'">
+      <div class="glass-panel table-container">
+        <!-- Filter Toolbar -->
+        <div class="filter-toolbar">
+          <div class="search-box">
+            <span class="material-symbols-outlined">search</span>
+            <input 
+              type="text" 
+              placeholder="Buscar por clase, instructor o sala..." 
+              [ngModel]="searchQuery()"
+              (ngModelChange)="searchQuery.set($event)"
+            />
+            <button 
+              *ngIf="searchQuery()" 
+              class="clear-search-btn" 
+              (click)="searchQuery.set('')" 
+              title="Limpiar búsqueda">
+              <span class="material-symbols-outlined">close</span>
+            </button>
+          </div>
+
+          <!-- Chip Filters -->
+          <div class="chip-filters">
+            <button 
+              class="filter-chip" 
+              [class.active]="selectedClassFilter() === 'ALL'" 
+              (click)="selectedClassFilter.set('ALL')">
+              Todas
+              <span class="chip-count">{{ classCounts()['total'] }}</span>
+            </button>
+            <button 
+              *ngFor="let cat of catalog()" 
+              class="filter-chip" 
+              [ngClass]="getClassTheme(cat.className)"
+              [class.active]="selectedClassFilter() === cat.className" 
+              (click)="selectedClassFilter.set(cat.className)">
+              <span class="dot"></span> {{ cat.className }}
+              <span class="chip-count">{{ classCounts()[cat.className] || 0 }}</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Cards Grid -->
+        <div class="sessions-grid" *ngIf="filteredSchedules().length > 0">
+          <div 
+            class="session-card glass-panel" 
+            *ngFor="let schedule of filteredSchedules()"
+            [ngClass]="getClassTheme(schedule.className)">
+            
+            <div class="session-card-header">
+              <div class="header-left">
+                <span class="discipline-tag">{{ schedule.className }}</span>
+                <span class="room-tag">
+                  <span class="material-symbols-outlined">meeting_room</span>
+                  {{ schedule.room }}
+                </span>
+              </div>
+              <div class="header-right">
+                <span 
+                  class="capacity-status-badge" 
+                  [ngClass]="'status-' + getCapacityInfo(schedule.enrolledCount, schedule.maxCapacity).status">
+                  {{ getCapacityInfo(schedule.enrolledCount, schedule.maxCapacity).label }}
+                </span>
+              </div>
+            </div>
+
+            <!-- Date & Time -->
+            <div class="time-slot-box">
+              <span class="material-symbols-outlined">event</span>
+              <span class="date-txt">{{ formatDate(schedule.startTime) | date:'EEEE, d MMMM y' }}</span>
+              <span class="separator">&bull;</span>
+              <span class="material-symbols-outlined">schedule</span>
+              <span class="time-txt">{{ formatTime(schedule.startTime) }} - {{ formatTime(schedule.endTime) }}</span>
+            </div>
+
+            <!-- Instructor Info -->
+            <div class="instructor-row">
+              <img [src]="schedule.instructorImg" alt="Instructor" class="inst-avatar" *ngIf="schedule.instructorImg">
+              <div class="inst-avatar placeholder" *ngIf="!schedule.instructorImg">
+                {{ schedule.instructorName?.charAt(0) || 'I' }}
+              </div>
+              <div class="inst-details">
+                <span class="inst-title">Instructor</span>
+                <span class="inst-name">{{ schedule.instructorName }}</span>
+              </div>
+            </div>
+
+            <!-- Capacity Progress -->
+            <div class="capacity-section">
+              <div class="cap-header">
+                <span>Ocupación de clase</span>
+                <strong>{{ schedule.enrolledCount || 0 }} de {{ schedule.maxCapacity }} cupos</strong>
+              </div>
+              <div class="progress-bar">
+                <div 
+                  class="progress-fill" 
+                  [style.width.%]="getCapacityInfo(schedule.enrolledCount, schedule.maxCapacity).percent"
+                  [ngClass]="'fill-' + getCapacityInfo(schedule.enrolledCount, schedule.maxCapacity).status">
+                </div>
+              </div>
+            </div>
+
+            <!-- Card Actions -->
+            <div class="session-actions">
+              <button 
+                class="btn-action-primary" 
+                (click)="openEnrollmentModal(schedule)" 
+                [title]="isClient() ? 'Ver detalles y reservar mi cupo' : 'Ver lista de inscritos y tomar asistencia'">
+                <span class="material-symbols-outlined">{{ isClient() ? 'event_available' : 'group' }}</span>
+                <span>{{ isClient() ? 'Ver Clase / Inscribirme' : 'Inscritos & Asistencia' }}</span>
+              </button>
+
+              <div class="admin-btns" *ngIf="isAdmin()">
+                <button 
+                  class="btn-icon edit" 
+                  (click)="openScheduleModal(schedule)" 
+                  title="Editar sesión">
+                  <span class="material-symbols-outlined">edit</span>
+                </button>
+                <button 
+                  class="btn-icon delete" 
+                  (click)="deleteSchedule(schedule.id)" 
+                  title="Cancelar sesión">
+                  <span class="material-symbols-outlined">delete</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Empty State for Cards -->
+        <div class="empty-state" *ngIf="filteredSchedules().length === 0">
+          <span class="material-symbols-outlined">event_busy</span>
+          <h3>No se encontraron sesiones programadas</h3>
+          <p>Prueba ajustando los filtros de búsqueda o programa una nueva sesión de clase.</p>
+          <button class="btn-primary" (click)="openScheduleModal()" *ngIf="isAdmin()">
+            <span class="material-symbols-outlined">add</span>
+            Programar Clase Ahora
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================================================== -->
+<!-- MODAL 1: PROGRAMAR / EDITAR CLASE (Schedule Modal) -->
+<!-- ======================================================== -->
+<div class="modal-overlay" *ngIf="showScheduleModal()" (click)="closeScheduleModal()">
+  <div class="modal-content glass-panel" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>
+        <span class="material-symbols-outlined header-icon">event_available</span>
+        {{ isEditingSchedule() ? 'Editar Sesión de Clase' : 'Programar Nueva Clase' }}
+      </h3>
+      <button type="button" class="close-btn" (click)="closeScheduleModal()">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+
+    <form [formGroup]="scheduleForm" (ngSubmit)="saveSchedule()" class="standard-form">
+      <div class="form-grid">
+        <!-- Select Class Type -->
+        <div class="form-group">
+          <label>Disciplina / Clase *</label>
+          <select formControlName="classId" class="form-select" [class.is-invalid]="scheduleForm.get('classId')?.invalid && scheduleForm.get('classId')?.touched">
+            <option [ngValue]="null" disabled selected>Selecciona una disciplina</option>
+            <option *ngFor="let c of catalog()" [ngValue]="c.id">{{ c.className }}</option>
+          </select>
+        </div>
+
+        <!-- Select Instructor -->
+        <div class="form-group">
+          <label>Instructor / Entrenador *</label>
+          <select formControlName="instructorId" class="form-select" [class.is-invalid]="scheduleForm.get('instructorId')?.invalid && scheduleForm.get('instructorId')?.touched">
+            <option [ngValue]="null" disabled selected>Selecciona un instructor</option>
+            <option *ngFor="let inst of instructors()" [ngValue]="inst.idUser">
+              {{ inst.nameUser }} {{ inst.lastName }}
+            </option>
+          </select>
+        </div>
+
+        <!-- Start Time -->
+        <div class="form-group">
+          <label>Fecha y Hora Inicio *</label>
+          <input 
+            type="datetime-local" 
+            formControlName="startTime" 
+            [min]="minScheduleDateTime()"
+            class="form-input" 
+            [class.is-invalid]="(scheduleForm.get('startTime')?.invalid && scheduleForm.get('startTime')?.touched) || (scheduleForm.hasError('pastDate') && scheduleForm.get('startTime')?.touched)">
+          <div class="field-error" *ngIf="scheduleForm.hasError('pastDate') && scheduleForm.get('startTime')?.touched">
+            La clase debe programarse a partir de mañana.
+          </div>
+        </div>
+
+        <!-- End Time -->
+        <div class="form-group">
+          <label>Fecha y Hora Fin *</label>
+          <input 
+            type="datetime-local" 
+            formControlName="endTime" 
+            [min]="scheduleForm.get('startTime')?.value || minScheduleDateTime()"
+            class="form-input" 
+            [class.is-invalid]="(scheduleForm.get('endTime')?.invalid && scheduleForm.get('endTime')?.touched) || (scheduleForm.hasError('endBeforeStart') && scheduleForm.get('endTime')?.touched)">
+          <div class="field-error" *ngIf="scheduleForm.hasError('endBeforeStart') && scheduleForm.get('endTime')?.touched">
+            La hora de fin debe ser posterior a la de inicio.
+          </div>
+        </div>
+
+        <!-- Room -->
+        <div class="form-group">
+          <label>Sala / Ubicación *</label>
+          <select formControlName="room" class="form-select">
+            <option value="Zona Principal">Zona Principal</option>
+            <option value="Sala Zen">Sala Zen</option>
+            <option value="Sala Spinning">Sala Spinning</option>
+            <option value="Sala Box">Sala Box</option>
+            <option value="Sala Funcional">Sala Funcional</option>
+          </select>
+        </div>
+
+        <!-- Max Capacity -->
+        <div class="form-group">
+          <label>Aforo Máximo (Cupos) *</label>
+          <input 
+            type="number" 
+            formControlName="maxCapacity" 
+            min="1" 
+            max="100" 
+            class="form-input" 
+            [class.is-invalid]="scheduleForm.get('maxCapacity')?.invalid && scheduleForm.get('maxCapacity')?.touched">
+        </div>
+      </div>
+
+      <div *ngIf="scheduleErrorMessage()" class="error-banner">
+        {{ scheduleErrorMessage() }}
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-cancel" (click)="closeScheduleModal()">Cancelar</button>
+        <button type="submit" class="btn-primary" [disabled]="scheduleForm.invalid">
+          <span class="material-symbols-outlined">save</span>
+          {{ isEditingSchedule() ? 'Actualizar Sesión' : 'Programar Sesión' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ======================================================== -->
+<!-- MODAL 2: ASISTENCIA E INSCRIPCIONES (Enrollment Modal) -->
+<!-- ======================================================== -->
+<div class="modal-overlay" *ngIf="showEnrollmentModal()" (click)="closeEnrollmentModal()">
+  <div class="modal-content glass-panel modal-lg" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="header-with-badge">
+        <h3>{{ selectedSchedule()?.className }}</h3>
+        <span class="room-pill">{{ selectedSchedule()?.room }}</span>
+        <span class="date-badge" *ngIf="selectedSchedule()?.startTime">
+          <span class="material-symbols-outlined">calendar_today</span>
+          {{ formatScheduleDayName(selectedSchedule()?.startTime) }}
+        </span>
+        <span class="time-badge">
+          <span class="material-symbols-outlined">schedule</span>
+          {{ formatTime(selectedSchedule()?.startTime) }} - {{ formatTime(selectedSchedule()?.endTime) }}
+        </span>
+        <span class="past-badge" *ngIf="isSchedulePast(selectedSchedule())">
+          <span class="material-symbols-outlined">history</span>
+          Finalizada
+        </span>
+      </div>
+      <div class="header-right-btns">
+        <button 
+          class="btn-header-delete" 
+          *ngIf="isAdmin()" 
+          (click)="deleteSchedule(selectedSchedule()?.id)"
+          title="Eliminar esta clase">
+          <span class="material-symbols-outlined">delete</span>
+        </button>
+        <button class="close-btn" (click)="closeEnrollmentModal()">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Session Summary Banner -->
+    <div class="session-summary-banner glass-panel">
+      <div class="banner-instructor">
+        <img [src]="selectedSchedule()?.instructorImg" alt="Instructor" class="inst-avatar" *ngIf="selectedSchedule()?.instructorImg">
+        <div class="inst-avatar placeholder" *ngIf="!selectedSchedule()?.instructorImg">
+          {{ selectedSchedule()?.instructorName?.charAt(0) || 'I' }}
+        </div>
+        <div>
+          <span class="banner-label">Instructor a cargo</span>
+          <strong>{{ selectedSchedule()?.instructorName }}</strong>
+        </div>
+      </div>
+
+      <div class="banner-capacity">
+        <span class="banner-label">Aforo de clase</span>
+        <div class="cap-metric">
+          <strong>{{ enrollments().length }} / {{ selectedSchedule()?.maxCapacity }}</strong>
+          <span class="cap-percent">({{ getCapacityInfo(enrollments().length, selectedSchedule()?.maxCapacity).percent }}% ocupado)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Past Class Notice Banner -->
+    <div class="past-class-notice glass-panel" *ngIf="isSchedulePast(selectedSchedule())">
+      <div class="notice-icon-box">
+        <span class="material-symbols-outlined">history_toggle_off</span>
+      </div>
+      <div class="notice-info">
+        <span class="notice-title">Esta clase ya ha finalizado</span>
+        <span class="notice-desc">No se permiten nuevas inscripciones ni cancelaciones en sesiones pasadas. Puedes consultar y verificar la lista de asistencia histórica.</span>
+      </div>
+    </div>
+
+    <!-- Client Self-Enrollment Section (Role Client) -->
+    <div class="client-enroll-section glass-panel" *ngIf="isClient()">
+      <!-- Case 1: Already Enrolled -->
+      <div class="client-status-banner enrolled" *ngIf="!isSchedulePast(selectedSchedule()) && isCurrentUserEnrolled()">
+        <div class="status-info">
+          <span class="material-symbols-outlined status-icon">check_circle</span>
+          <div>
+            <span class="status-title">¡Estás inscrito en esta clase!</span>
+            <span class="status-desc">Tu cupo está confirmado. Recuerda llegar 5 minutos antes al <strong>{{ selectedSchedule()?.room }}</strong>.</span>
+          </div>
+        </div>
+        <button 
+          type="button"
+          class="btn-unenroll-client" 
+          (click)="unenrollSelf()" 
+          [disabled]="enrollmentSubmitting()"
+          title="Cancelar tu reserva para esta sesión">
+          <span class="material-symbols-outlined">cancel</span>
+          {{ enrollmentSubmitting() ? 'Cancelando...' : 'Cancelar mi Reserva' }}
+        </button>
+      </div>
+
+      <!-- Case 2: Available to Enroll -->
+      <div class="client-status-banner available" *ngIf="!isSchedulePast(selectedSchedule()) && !isCurrentUserEnrolled() && !isScheduleFull()">
+        <div class="status-info">
+          <span class="material-symbols-outlined status-icon">event_available</span>
+          <div>
+            <span class="status-title">¿Deseas reservar tu cupo para esta clase?</span>
+            <span class="status-desc">
+              Disponibilidad: <strong>{{ (selectedSchedule()?.maxCapacity || 0) - enrollments().length }} cupos libres</strong> de {{ selectedSchedule()?.maxCapacity }}.
+            </span>
+          </div>
+        </div>
+        <button 
+          type="button"
+          class="btn-enroll-client" 
+          (click)="enrollSelf()" 
+          [disabled]="enrollmentSubmitting()">
+          <span class="material-symbols-outlined" *ngIf="!enrollmentSubmitting()">how_to_reg</span>
+          <span class="spinner-small" *ngIf="enrollmentSubmitting()"></span>
+          {{ enrollmentSubmitting() ? 'Inscribiendo...' : 'Inscribirme a la Clase' }}
+        </button>
+      </div>
+
+      <!-- Case 3: Class Full -->
+      <div class="client-status-banner full" *ngIf="!isSchedulePast(selectedSchedule()) && !isCurrentUserEnrolled() && isScheduleFull()">
+        <div class="status-info">
+          <span class="material-symbols-outlined status-icon">group_off</span>
+          <div>
+            <span class="status-title">Aforo Completo (0 cupos disponibles)</span>
+            <span class="status-desc">Lo sentimos, esta sesión alcanzó el límite máximo de {{ selectedSchedule()?.maxCapacity }} personas. Consulta otros horarios.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Enroll Section (Admin/Trainer) -->
+    <div class="quick-enroll-bar glass-panel" *ngIf="(isAdmin() || isTrainer()) && !isSchedulePast(selectedSchedule())">
+      <div class="enroll-input-group">
+        <label>Inscribir Nuevo Socio a esta Sesión:</label>
+        <div class="input-with-button">
+          
+          <!-- Custom Searchable Dropdown -->
+          <div class="custom-searchable-select" (click)="$event.stopPropagation()">
+            <!-- Trigger button / display -->
+            <div 
+              class="select-trigger" 
+              [class.open]="isMemberDropdownOpen()"
+              [class.has-selection]="!!selectedMember()"
+              (click)="toggleMemberDropdown()">
+              
+              <div class="trigger-content" *ngIf="selectedMember(); else placeholderTpl">
+                <div class="member-avatar-mini">
+                  <img *ngIf="selectedMember()?.urlImg" [src]="selectedMember()?.urlImg" alt="Avatar">
+                  <span *ngIf="!selectedMember()?.urlImg">{{ selectedMember()?.nameUser?.charAt(0) }}</span>
+                </div>
+                <div class="selected-info">
+                  <span class="name">{{ selectedMember()?.nameUser }} {{ selectedMember()?.lastName }}</span>
+                  <span class="email">({{ selectedMember()?.email }})</span>
+                </div>
+              </div>
+              <ng-template #placeholderTpl>
+                <div class="placeholder-text">
+                  <span class="material-symbols-outlined">person_search</span>
+                  <span>Selecciona un socio...</span>
+                </div>
+              </ng-template>
+
+              <div class="trigger-actions">
+                <button 
+                  type="button" 
+                  class="clear-sel-btn" 
+                  *ngIf="selectedMember()" 
+                  (click)="clearSelectedMember(); $event.stopPropagation()"
+                  title="Quitar selección">
+                  <span class="material-symbols-outlined">close</span>
+                </button>
+                <span class="material-symbols-outlined arrow-icon" [class.rotated]="isMemberDropdownOpen()">expand_more</span>
+              </div>
+            </div>
+
+            <!-- Dropdown Menu (OPENS STRICTLY DOWNWARDS) -->
+            <div class="select-dropdown-menu glass-panel" *ngIf="isMemberDropdownOpen()">
+              <div class="dropdown-search-box">
+                <span class="material-symbols-outlined search-icon">search</span>
+                <input 
+                  type="text" 
+                  [ngModel]="memberSearchText()" 
+                  (ngModelChange)="memberSearchText.set($event)"
+                  placeholder="Buscar socio por nombre o correo..."
+                  (click)="$event.stopPropagation()"
+                  autofocus>
+                <button 
+                  type="button" 
+                  class="clear-search-btn" 
+                  *ngIf="memberSearchText()" 
+                  (click)="memberSearchText.set(''); $event.stopPropagation()">
+                  <span class="material-symbols-outlined">close</span>
+                </button>
+              </div>
+
+              <div class="dropdown-options-list">
+                <div 
+                  class="dropdown-option" 
+                  *ngFor="let client of filteredClients()" 
+                  [class.is-enrolled]="isClientAlreadyEnrolled(client.idUser)"
+                  [class.selected]="selectedUserIdToEnroll() === client.idUser"
+                  (click)="!isClientAlreadyEnrolled(client.idUser) && selectMemberToEnroll(client)">
+                  <div class="option-avatar">
+                    <img *ngIf="client.urlImg" [src]="client.urlImg" alt="Avatar">
+                    <span *ngIf="!client.urlImg">{{ client.nameUser?.charAt(0) }}</span>
+                  </div>
+                  <div class="option-info">
+                    <span class="option-name">{{ client.nameUser }} {{ client.lastName }}</span>
+                    <span class="option-email">{{ client.email }}</span>
+                  </div>
+                  <span class="badge-enrolled" *ngIf="isClientAlreadyEnrolled(client.idUser)">
+                    Ya inscrito
+                  </span>
+                </div>
+
+                <div class="dropdown-empty-state" *ngIf="filteredClients().length === 0">
+                  <span class="material-symbols-outlined">search_off</span>
+                  <span>No se encontraron socios con "{{ memberSearchText() }}"</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <button 
+            class="btn-primary" 
+            [disabled]="!selectedUserIdToEnroll() || enrollments().length >= (selectedSchedule()?.maxCapacity || 0)"
+            (click)="enrollMember()">
+            <span class="material-symbols-outlined">person_add</span>
+            Inscribir
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div *ngIf="enrollmentSuccessMessage()" class="success-banner">
+      <span class="material-symbols-outlined">check_circle</span>
+      <span>{{ enrollmentSuccessMessage() }}</span>
+    </div>
+
+    <div *ngIf="enrollmentErrorMessage()" class="error-banner">
+      <span class="material-symbols-outlined">error</span>
+      <span>{{ enrollmentErrorMessage() }}</span>
+    </div>
+
+    <!-- Attendees Table -->
+    <div class="attendees-table-wrapper">
+      <div class="table-title-row">
+        <h4>Lista de Socios Inscritos ({{ enrollments().length }})</h4>
+        <span class="hint-txt" *ngIf="(isAdmin() || isTrainer()) && !isSchedulePast(selectedSchedule())">Haz clic en el estado para marcar asistencia</span>
+        <span class="hint-txt" *ngIf="isClient() && !isSchedulePast(selectedSchedule())">Socios confirmados para esta clase</span>
+        <span class="hint-txt" *ngIf="isSchedulePast(selectedSchedule())">Registro histórico de asistencia</span>
+      </div>
+
+      <div class="loading-state mini" *ngIf="enrollmentsLoading()">
+        <span class="material-symbols-outlined spin">progress_activity</span>
+        <span>Cargando lista de inscritos...</span>
+      </div>
+
+      <div class="table-responsive" *ngIf="!enrollmentsLoading()">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Socio</th>
+              <th>Email</th>
+              <th>Fecha Inscripción</th>
+              <th>Asistencia</th>
+              <th *ngIf="(isAdmin() || isTrainer()) && !isSchedulePast(selectedSchedule())">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="enrollments().length === 0">
+              <td [attr.colspan]="(isAdmin() || isTrainer()) && !isSchedulePast(selectedSchedule()) ? 5 : 4" class="state-cell">No hay socios inscritos en esta sesión todavía.</td>
+            </tr>
+            <tr *ngFor="let e of enrollments()" [class.row-current-user]="isClient() && ((currentUserEmail() && (e.userEmail || '').toLowerCase() === currentUserEmail()) || (currentUserId() && e.userId === currentUserId()))">
+              <td>
+                <div class="member-cell">
+                  <img [src]="e.userImg" alt="Avatar" class="avatar-img" *ngIf="e.userImg">
+                  <div class="avatar-placeholder" *ngIf="!e.userImg">{{ e.userName?.charAt(0) || 'U' }}</div>
+                  <span class="fw-bold">{{ e.userName }}</span>
+                  <span class="badge-you" *ngIf="isClient() && ((currentUserEmail() && (e.userEmail || '').toLowerCase() === currentUserEmail()) || (currentUserId() && e.userId === currentUserId()))">Tú</span>
+                </div>
+              </td>
+              <td>{{ e.userEmail }}</td>
+              <td>{{ e.enrollmentDate | date:'dd/MM/yyyy HH:mm' }}</td>
+              <td>
+                <!-- Interactive toggle for Admin & Trainer -->
+                <button 
+                  *ngIf="(isAdmin() || isTrainer()) && !isSchedulePast(selectedSchedule())"
+                  class="attendance-toggle-btn" 
+                  [class.attended]="e.attended"
+                  (click)="toggleAttendance(e)"
+                  title="Alternar asistencia">
+                  <span class="material-symbols-outlined">{{ e.attended ? 'check_circle' : 'radio_button_unchecked' }}</span>
+                  <span>{{ e.attended ? 'Presente' : 'Ausente' }}</span>
+                </button>
+
+                <!-- Read-only indicator for Client or Past sessions -->
+                <span 
+                  *ngIf="isClient() || isSchedulePast(selectedSchedule())"
+                  class="attendance-status-pill" 
+                  [class.attended]="e.attended">
+                  <span class="material-symbols-outlined">{{ e.attended ? 'check_circle' : 'radio_button_unchecked' }}</span>
+                  <span>{{ e.attended ? 'Presente' : 'Registrado' }}</span>
+                </span>
+              </td>
+              <td *ngIf="(isAdmin() || isTrainer()) && !isSchedulePast(selectedSchedule())">
+                <button 
+                  class="action-btn delete" 
+                  (click)="unenrollMember(e.id!)" 
+                  title="Desinscribir socio">
+                  <span class="material-symbols-outlined">person_remove</span>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="modal-actions space-between">
+      <button 
+        type="button" 
+        class="btn-danger-outline" 
+        *ngIf="isAdmin()" 
+        (click)="deleteSchedule(selectedSchedule()?.id)"
+        title="Cancelar y eliminar esta sesión">
+        <span class="material-symbols-outlined">delete</span>
+        Eliminar Clase
+      </button>
+
+      <button type="button" class="btn-cancel" (click)="closeEnrollmentModal()">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======================================================== -->
+<!-- MODAL 3: GESTIÓN DE CATÁLOGO (Catalog Modal) -->
+<!-- ======================================================== -->
+<div class="modal-overlay" *ngIf="showCatalogModal()" (click)="closeCatalogModal()">
+  <div class="modal-content glass-panel modal-lg" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>
+        <span class="material-symbols-outlined header-icon">category</span>
+        Catálogo de Disciplinas y Clases
+      </h3>
+      <button type="button" class="close-btn" (click)="closeCatalogModal()">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+
+    <!-- Add/Edit Discipline Form -->
+    <div class="catalog-form-box glass-panel">
+      <h4>{{ editingCatalogId() ? 'Editar Disciplina' : 'Agregar Nueva Disciplina' }}</h4>
+      <form [formGroup]="catalogForm" (ngSubmit)="saveCatalogItem()">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Nombre de la Disciplina *</label>
+            <input 
+              type="text" 
+              formControlName="className" 
+              placeholder="Ej. Body Combat, Spinning, Yoga..." 
+              class="form-input"
+              [class.is-invalid]="catalogForm.get('className')?.invalid && catalogForm.get('className')?.touched">
+          </div>
+          <div class="form-group">
+            <label>Subir Imagen de la Disciplina</label>
+            <div class="catalog-file-upload custom-file-upload">
+              <input 
+                type="file" 
+                id="catalogImageFile"
+                (change)="onCatalogFileSelected($event)" 
+                accept="image/*" 
+                class="file-input-hidden">
+              <label 
+                for="catalogImageFile" 
+                class="file-upload-btn" 
+                [class.has-file]="!!selectedCatalogFileName()"
+                [title]="selectedCatalogFileName() || 'Seleccionar foto del gimnasio...'">
+                <span class="material-symbols-outlined file-icon">{{ selectedCatalogFileName() ? 'check_circle' : 'cloud_upload' }}</span>
+                <span class="file-label-text">{{ selectedCatalogFileName() || 'Seleccionar foto del gimnasio...' }}</span>
+                <button 
+                  type="button" 
+                  class="btn-clear-file" 
+                  *ngIf="selectedCatalogFileName()" 
+                  (click)="clearCatalogFile($event)" 
+                  title="Quitar archivo">
+                  <span class="material-symbols-outlined">close</span>
+                </button>
+              </label>
+            </div>
+          </div>
+          <div class="form-group full-span">
+            <label>Descripción *</label>
+            <input 
+              type="text" 
+              formControlName="description" 
+              placeholder="Describe los beneficios y enfoque de la clase..." 
+              class="form-input"
+              [class.is-invalid]="catalogForm.get('description')?.invalid && catalogForm.get('description')?.touched">
+          </div>
+        </div>
+
+        <div *ngIf="catalogErrorMessage()" class="error-banner">
+          {{ catalogErrorMessage() }}
+        </div>
+
+        <div class="catalog-form-actions">
+          <button 
+            type="button" 
+            class="btn-cancel" 
+            *ngIf="editingCatalogId()" 
+            (click)="editingCatalogId.set(null); catalogForm.reset(); clearCatalogFile()">
+            Cancelar Edición
+          </button>
+          <button type="submit" class="btn-primary" [disabled]="catalogForm.invalid || isUploadingCatalog()">
+            <span class="material-symbols-outlined spin" *ngIf="isUploadingCatalog()">sync</span>
+            {{ isUploadingCatalog() ? 'Subiendo imagen...' : (editingCatalogId() ? 'Guardar Cambios' : 'Añadir al Catálogo') }}
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Existing Catalog List -->
+    <div class="catalog-table-wrapper">
+      <h4>Disciplinas Disponibles ({{ catalog().length }})</h4>
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th style="width: 60px;">Imagen</th>
+              <th>Disciplina</th>
+              <th>Descripción</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of catalog()">
+              <td>
+                <img 
+                  [src]="item.urlImg || 'assets/images/class_1.jpg'" 
+                  [alt]="item.className" 
+                  class="catalog-thumb" 
+                  (error)="$any($event.target).src = 'assets/images/class_1.jpg'" />
+              </td>
+              <td class="fw-bold">
+                <span class="discipline-pill" [ngClass]="getClassTheme(item.className)">{{ item.className }}</span>
+              </td>
+              <td>{{ item.description }}</td>
+              <td class="actions-cell">
+                <button class="action-btn edit" (click)="editCatalogItem(item)" title="Editar">
+                  <span class="material-symbols-outlined">edit</span>
+                </button>
+                <button class="action-btn delete" (click)="deleteCatalogItem(item.id)" title="Eliminar">
+                  <span class="material-symbols-outlined">delete</span>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button type="button" class="btn-cancel" (click)="closeCatalogModal()">Cerrar</button>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,97 @@
+<header class="topbar">
+  <div class="topbar-left">
+    <button type="button" class="mobile-menu-btn" (click)="toggleMenu.emit()" title="Abrir Menú">
+      <span class="material-symbols-outlined">menu</span>
+    </button>
+    <div class="title-container">
+      <h1 class="page-title">{{ pageMeta().title }}</h1>
+      <p class="page-subtitle">{{ pageMeta().subtitle }}</p>
+    </div>
+  </div>
+
+  <div class="topbar-right">
+    <!-- Buscador Rápido de Módulos -->
+    <div class="search-wrapper">
+      <div class="search-bar glass-panel" [class.focused]="showSearchResults()">
+        <span class="material-symbols-outlined">search</span>
+        <input
+          type="text"
+          placeholder="Ir a módulo (máquinas, clases, socios...)"
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event); showSearchResults.set(true)"
+          (focus)="showSearchResults.set(true)"
+          (keydown)="onSearchKeydown($event)"
+        />
+        <button
+          type="button"
+          class="clear-search"
+          *ngIf="searchQuery()"
+          (click)="searchQuery.set(''); showSearchResults.set(false)"
+          title="Limpiar">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <!-- Desplegable de Navegación Rápida -->
+      <div class="search-dropdown glass-panel" *ngIf="showSearchResults()">
+        <div class="dropdown-header">
+          <span>Navegación Rápida</span>
+          <button type="button" class="close-mini" (click)="showSearchResults.set(false)">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
+        <div class="dropdown-list">
+          <button
+            type="button"
+            class="dropdown-item"
+            *ngFor="let item of filteredRoutes()"
+            (click)="navigateToRoute(item.route)">
+            <span class="material-symbols-outlined item-icon">{{ item.icon }}</span>
+            <div class="item-meta">
+              <strong>{{ item.label }}</strong>
+              <span>{{ item.subtitle }}</span>
+            </div>
+            <span class="material-symbols-outlined arrow">north_east</span>
+          </button>
+          <div class="empty-dropdown" *ngIf="filteredRoutes().length === 0">
+            No se encontraron módulos para "{{ searchQuery() }}"
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Centro de Notificaciones -->
+    <div class="notif-wrapper">
+      <button type="button" class="icon-btn glass-panel" (click)="toggleNotifications()" title="Notificaciones">
+        <span class="material-symbols-outlined">notifications</span>
+        <span class="notification-badge" *ngIf="unreadCount() > 0"></span>
+      </button>
+
+      <div class="notif-dropdown glass-panel" *ngIf="showNotifications()">
+        <div class="dropdown-header">
+          <div class="header-left">
+            <span class="material-symbols-outlined">notifications_active</span>
+            <strong>Centro de Notificaciones</strong>
+          </div>
+          <button type="button" class="mark-read-btn" (click)="markAllRead()">
+            Marcar leídas
+          </button>
+        </div>
+
+        <div class="notif-list">
+          <div class="notif-item" *ngFor="let n of notifications()">
+            <div class="notif-dot" [class.maintenance]="n.type === 'MAINTENANCE'"></div>
+            <div class="notif-content">
+              <p>{{ n.message }}</p>
+              <span class="notif-time">{{ n.time }}</span>
+            </div>
+          </div>
+
+          <div class="empty-dropdown" *ngIf="notifications().length === 0">
+            No tienes notificaciones recientes.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>

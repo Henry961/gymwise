@@ -1,0 +1,456 @@
+<div class="machines-container">
+  <div class="page-header">
+    <div class="header-titles">
+      <h2>Máquinas de Entrenamiento</h2>
+      <p class="subtitle" *ngIf="!loading()">
+        Total: <strong>{{ muscleCounts()['total'] }}</strong> máquinas registradas
+        <span class="filter-count-info" *ngIf="selectedMuscle() !== 'ALL' || searchQuery()">
+          &bull; Mostrando: <strong>{{ filteredMachines().length }}</strong> ({{ selectedMuscle() === 'ALL' ? 'Todas' : selectedMuscle() }})
+        </span>
+      </p>
+    </div>
+    <button class="btn-primary" (click)="openModal()" *ngIf="isAdmin()">
+      <span class="material-symbols-outlined">add</span>
+      Registrar Máquina
+    </button>
+  </div>
+
+  <div class="glass-panel table-container">
+    <div class="filter-toolbar">
+      <div class="search-box">
+        <span class="material-symbols-outlined">search</span>
+        <input 
+          type="text" 
+          placeholder="Buscar máquina por nombre, músculo o descripción..." 
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event)"
+        />
+        <button 
+          *ngIf="searchQuery()" 
+          class="clear-search-btn" 
+          (click)="searchQuery.set('')" 
+          title="Limpiar búsqueda">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div class="chip-filters">
+        <button class="filter-chip" [class.active]="selectedMuscle() === 'ALL'" (click)="selectedMuscle.set('ALL')">
+          Todos
+          <span class="chip-count">{{ muscleCounts()['total'] }}</span>
+        </button>
+        <button 
+          *ngFor="let group of muscleGroups" 
+          class="filter-chip" 
+          [ngClass]="getMuscleClass(group)"
+          [class.active]="selectedMuscle() === group" 
+          (click)="selectedMuscle.set(group)">
+          <span class="dot"></span> {{ group }}
+          <span class="chip-count">{{ muscleCounts()[group] || 0 }}</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Imagen</th>
+            <th>Máquina</th>
+            <th>Músculo Objetivo</th>
+            <th>Descripción</th>
+            <th>Video</th>
+            <th>Estado / Alertas</th>
+            <th *ngIf="isAdmin()">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngIf="loading()">
+            <td [attr.colspan]="isAdmin() ? 7 : 6" class="state-cell">Cargando máquinas...</td>
+          </tr>
+          <tr *ngIf="!loading() && filteredMachines().length === 0">
+            <td [attr.colspan]="isAdmin() ? 7 : 6" class="state-cell">No se encontraron máquinas que coincidan con la búsqueda o filtro.</td>
+          </tr>
+          <tr *ngFor="let machine of filteredMachines()">
+            <td>
+              <div class="machine-img-wrapper" [class.clickable]="machine.urlImg" (click)="viewImage(machine.urlImg)">
+                <img [src]="machine.urlImg" [alt]="machine.emName" class="machine-img" *ngIf="machine.urlImg">
+                <div class="machine-img-placeholder" *ngIf="!machine.urlImg">
+                  <span class="material-symbols-outlined">fitness_center</span>
+                </div>
+                <div class="expand-overlay" *ngIf="machine.urlImg">
+                  <span class="material-symbols-outlined">zoom_in</span>
+                </div>
+              </div>
+            </td>
+            <td class="fw-bold">{{ machine.emName }}</td>
+            <td>
+              <span class="muscle-badge" [ngClass]="getMuscleClass(machine.targetMuscle)">
+                {{ machine.targetMuscle || 'General' }}
+              </span>
+            </td>
+            <td class="description-cell">{{ machine.emDescription }}</td>
+            <td>
+              <button class="btn-play-video" *ngIf="machine.urlVideo" (click)="playVideo(machine.urlVideo)" title="Reproducir Video">
+                <span class="material-symbols-outlined">play_circle</span>
+                Ver Video
+              </button>
+              <span *ngIf="!machine.urlVideo" class="text-muted">-</span>
+            </td>
+            
+            <!-- Interactive Operational Status / CMMS Alerts Button -->
+            <td>
+              <button 
+                type="button" 
+                class="status-badge-btn" 
+                [ngClass]="getMachineStatus(machine.pkIdMch).badgeClass" 
+                (click)="openAlertsDrawer(machine)"
+                [title]="'Gestionar alertas de ' + machine.emName">
+                <span class="status-dot"></span>
+                <span class="status-text">{{ getMachineStatus(machine.pkIdMch).label }}</span>
+                <span class="alert-count-pill" *ngIf="getMachineStatus(machine.pkIdMch).alertCount > 0">
+                  {{ getMachineStatus(machine.pkIdMch).alertCount }}
+                </span>
+                <span class="material-symbols-outlined status-chevron">chevron_right</span>
+              </button>
+            </td>
+
+            <td *ngIf="isAdmin()" class="actions-cell">
+              <button class="action-btn edit" title="Editar" (click)="openModal(machine)">
+                <span class="material-symbols-outlined">edit</span>
+              </button>
+              <button class="action-btn delete" title="Eliminar" (click)="deleteMachine(machine.pkIdMch)">
+                <span class="material-symbols-outlined">delete</span>
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Maintenance & Alerts Slide-over Drawer (CMMS) -->
+<div class="drawer-overlay" *ngIf="showAlertsDrawer()" (click)="closeAlertsDrawer()">
+  <div class="drawer-content glass-panel" (click)="$event.stopPropagation()">
+    <!-- Drawer Header -->
+    <div class="drawer-header">
+      <div class="drawer-title-group">
+        <div class="drawer-icon-box" [ngClass]="getMachineStatus(selectedMachineForAlerts()?.pkIdMch).badgeClass">
+          <span class="material-symbols-outlined">{{ getMachineStatus(selectedMachineForAlerts()?.pkIdMch).icon }}</span>
+        </div>
+        <div>
+          <h3>{{ selectedMachineForAlerts()?.emName }}</h3>
+          <p class="drawer-subtitle">Gestión de Alertas & Mantenimiento CMMS</p>
+        </div>
+      </div>
+      <button class="close-btn" (click)="closeAlertsDrawer()" title="Cerrar">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+
+    <div class="drawer-body">
+      <!-- Machine Quick Summary Banner -->
+      <div class="machine-summary-banner" [ngClass]="getMachineStatus(selectedMachineForAlerts()?.pkIdMch).badgeClass">
+        <img 
+          [src]="selectedMachineForAlerts()?.urlImg || 'assets/images/machine_1.jpg'" 
+          [alt]="selectedMachineForAlerts()?.emName" 
+          class="summary-thumb" 
+          (error)="$any($event.target).src = 'assets/images/machine_1.jpg'" />
+        <div class="summary-details">
+          <div class="summary-top">
+            <span class="muscle-tag">{{ selectedMachineForAlerts()?.targetMuscle || 'General' }}</span>
+            <button 
+              *ngIf="selectedMachineForAlerts()?.urlVideo"
+              type="button" 
+              class="btn-play-video mini" 
+              (click)="playVideo(selectedMachineForAlerts()!.urlVideo!)"
+              title="Ver video de la máquina">
+              <span class="material-symbols-outlined">play_circle</span>
+              Ver Video
+            </button>
+            <span class="condition-badge" [ngClass]="getMachineStatus(selectedMachineForAlerts()?.pkIdMch).badgeClass">
+              {{ getMachineStatus(selectedMachineForAlerts()?.pkIdMch).label }}
+            </span>
+          </div>
+          <p class="summary-desc">{{ selectedMachineForAlerts()?.emDescription }}</p>
+        </div>
+      </div>
+
+      <!-- Alert Form Section -->
+      <div class="drawer-section report-section">
+        <div class="section-header">
+          <h4>
+            <span class="material-symbols-outlined">{{ isClient() ? 'report_problem' : 'add_alert' }}</span>
+            {{ isClient() ? 'Reportar Novedad o Desperfecto' : 'Registrar Nueva Alerta Técnica' }}
+          </h4>
+        </div>
+
+        <form [formGroup]="alertForm" (ngSubmit)="submitAlert()" class="alert-form">
+          <!-- Priority Selector (Admin / Trainer only) -->
+          <div class="form-group" *ngIf="!isClient()">
+            <label>Nivel de Prioridad / Severidad *</label>
+            <div class="priority-selector-grid">
+              <label class="priority-option high" [class.selected]="alertForm.get('priority')?.value === 'HIGH'">
+                <input type="radio" formControlName="priority" value="HIGH" class="hidden-radio">
+                <span class="priority-dot red"></span>
+                <span class="priority-label">Alta / Parada Crítica</span>
+              </label>
+              <label class="priority-option medium" [class.selected]="alertForm.get('priority')?.value === 'MEDIUM'">
+                <input type="radio" formControlName="priority" value="MEDIUM" class="hidden-radio">
+                <span class="priority-dot orange"></span>
+                <span class="priority-label">Media / Ajuste</span>
+              </label>
+              <label class="priority-option low" [class.selected]="alertForm.get('priority')?.value === 'LOW'">
+                <input type="radio" formControlName="priority" value="LOW" class="hidden-radio">
+                <span class="priority-dot green"></span>
+                <span class="priority-label">Baja / Preventivo</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Issue Description -->
+          <div class="form-group">
+            <label>{{ isClient() ? 'Describe el problema detectado en esta máquina *' : 'Diagnóstico o Trabajo a Realizar *' }}</label>
+            <textarea 
+              formControlName="issueDescription" 
+              rows="3" 
+              class="form-textarea"
+              [placeholder]="isClient() ? 'Ej: La polea se traba, el cable está desgastado o el selector de peso no encaja...' : 'Ej: Reemplazo urgente de cable tensor de 4mm y engrase de rieles guía...'"
+              [class.is-invalid]="alertForm.get('issueDescription')?.invalid && alertForm.get('issueDescription')?.touched"></textarea>
+            <small class="field-error" *ngIf="alertForm.get('issueDescription')?.invalid && alertForm.get('issueDescription')?.touched">
+              Por favor detalla la descripción (mínimo 5 caracteres).
+            </small>
+          </div>
+
+          <div class="form-feedback success" *ngIf="alertSuccessMessage()">
+            <span class="material-symbols-outlined">check_circle</span>
+            <span>{{ alertSuccessMessage() }}</span>
+          </div>
+
+          <div class="form-feedback error" *ngIf="alertErrorMessage()">
+            <span class="material-symbols-outlined">error</span>
+            <span>{{ alertErrorMessage() }}</span>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn-submit-alert" [disabled]="alertForm.invalid || isSubmittingAlert()">
+              <span class="material-symbols-outlined spin" *ngIf="isSubmittingAlert()">sync</span>
+              <span class="material-symbols-outlined" *ngIf="!isSubmittingAlert()">{{ isClient() ? 'send' : 'notification_add' }}</span>
+              {{ isSubmittingAlert() ? 'Guardando...' : (isClient() ? 'Enviar Reporte al Staff' : 'Publicar Alerta') }}
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Alerts History / Timeline -->
+      <div class="drawer-section history-section">
+        <div class="section-header between">
+          <h4>
+            <span class="material-symbols-outlined">history</span>
+            Historial de Alertas ({{ machineAlerts().length }})
+          </h4>
+          <div class="filter-tabs">
+            <button type="button" class="tab-pill" [class.active]="alertsFilter() === 'ALL'" (click)="alertsFilter.set('ALL')">Todas</button>
+            <button type="button" class="tab-pill" [class.active]="alertsFilter() === 'ACTIVE'" (click)="alertsFilter.set('ACTIVE')">Activas</button>
+            <button type="button" class="tab-pill" [class.active]="alertsFilter() === 'RESOLVED'" (click)="alertsFilter.set('RESOLVED')">Resueltas</button>
+          </div>
+        </div>
+
+        <div class="alerts-timeline">
+          <div class="empty-state" *ngIf="!loadingAlerts() && filteredMachineAlerts().length === 0">
+            <span class="material-symbols-outlined">verified</span>
+            <p>No hay alertas {{ alertsFilter() === 'ACTIVE' ? 'activas' : (alertsFilter() === 'RESOLVED' ? 'resueltas' : 'registradas') }} para esta máquina.</p>
+          </div>
+
+          <div class="timeline-item" *ngFor="let alert of filteredMachineAlerts()" [ngClass]="getAlertPriorityClass(alert.priority)">
+            <div class="timeline-indicator" [ngClass]="getAlertPriorityClass(alert.priority)"></div>
+            
+            <div class="alert-card glass-panel">
+              <div class="alert-card-header">
+                <div class="tags-group">
+                  <span class="priority-tag" [ngClass]="getAlertPriorityClass(alert.priority)">
+                    {{ alert.priority || 'MEDIUM' }}
+                  </span>
+                  <span class="status-tag" [ngClass]="getAlertStatusClass(alert.status)">
+                    {{ alert.status === 'RESOLVED' ? 'RESUELTO' : (alert.status === 'IN_PROGRESS' ? 'EN PROCESO' : 'REPORTADO') }}
+                  </span>
+                </div>
+                <span class="time-ago">{{ formatTimeAgo(alert.reportedAt) }}</span>
+              </div>
+
+              <p class="alert-description">{{ alert.issueDescription }}</p>
+
+              <div class="alert-meta-footer">
+                <span class="date-text">{{ formatDate(alert.reportedAt) }}</span>
+                
+                <div class="alert-actions" *ngIf="isAdmin() || isTrainer()">
+                  <button 
+                    type="button" 
+                    class="btn-resolve" 
+                    *ngIf="alert.status !== 'RESOLVED'" 
+                    (click)="resolveAlert(alert.id)"
+                    title="Marcar como resuelto">
+                    <span class="material-symbols-outlined">task_alt</span>
+                    <span>Resolver</span>
+                  </button>
+                  <button 
+                    type="button" 
+                    class="btn-delete-alert" 
+                    *ngIf="isAdmin()" 
+                    (click)="deleteAlert(alert.id)"
+                    title="Eliminar registro">
+                    <span class="material-symbols-outlined">delete</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Image Modal Overlay -->
+<div class="modal-overlay" *ngIf="showImageModal()" (click)="closeImageModal()">
+  <div class="image-modal-content" (click)="$event.stopPropagation()">
+    <button class="close-video-btn" (click)="closeImageModal()">
+      <span class="material-symbols-outlined">close</span>
+    </button>
+    <img [src]="currentImageUrl()" alt="Machine Image" class="large-image-viewer">
+  </div>
+</div>
+
+<!-- Video Player Modal Overlay -->
+<div class="modal-overlay" *ngIf="showVideoModal()" (click)="closeVideoModal()">
+  <div class="video-modal-content" (click)="$event.stopPropagation()">
+    <button class="close-video-btn" (click)="closeVideoModal()">
+      <span class="material-symbols-outlined">close</span>
+    </button>
+    <video controls autoplay class="large-video-player" [src]="currentVideoUrl()">
+      Your browser does not support the video tag.
+    </video>
+  </div>
+</div>
+
+<!-- Form Modal Overlay -->
+<div class="modal-overlay" *ngIf="showModal()" (click)="closeModal()">
+  <div class="modal-content glass-panel" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>
+        <span class="material-symbols-outlined header-icon">fitness_center</span>
+        {{ isEditing() ? 'Editar Máquina' : 'Registrar Nueva Máquina' }}
+      </h3>
+      <button type="button" class="close-btn" (click)="closeModal()">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+    
+    <form [formGroup]="machineForm" (ngSubmit)="saveMachine()" class="machine-form">
+      <div class="form-grid">
+        <div class="form-group full-width">
+          <label>Nombre de la Máquina</label>
+          <input type="text" formControlName="emName" placeholder="Ej. Prensa 45°, Peck Deck..."
+                 [class.is-invalid]="machineForm.get('emName')?.invalid && machineForm.get('emName')?.touched">
+          <small class="field-error" *ngIf="machineForm.get('emName')?.invalid && machineForm.get('emName')?.touched">
+            <span *ngIf="machineForm.get('emName')?.errors?.['required']">Requerido.</span>
+          </small>
+        </div>
+
+        <div class="form-group full-width">
+          <label>Músculo Objetivo</label>
+          <select formControlName="targetMuscle" class="form-select"
+                  [class.is-invalid]="machineForm.get('targetMuscle')?.invalid && machineForm.get('targetMuscle')?.touched">
+            <option *ngFor="let group of muscleGroups" [value]="group">
+              {{ group }}
+            </option>
+          </select>
+          <small class="field-error" *ngIf="machineForm.get('targetMuscle')?.invalid && machineForm.get('targetMuscle')?.touched">
+            <span *ngIf="machineForm.get('targetMuscle')?.errors?.['required']">Requerido.</span>
+          </small>
+        </div>
+        
+        <div class="form-group full-width">
+          <label>Descripción y Uso</label>
+          <textarea formControlName="emDescription" rows="3" placeholder="Describe la máquina y su función principal..."
+                    [class.is-invalid]="machineForm.get('emDescription')?.invalid && machineForm.get('emDescription')?.touched"></textarea>
+          <small class="field-error" *ngIf="machineForm.get('emDescription')?.invalid && machineForm.get('emDescription')?.touched">
+            <span *ngIf="machineForm.get('emDescription')?.errors?.['required']">Requerido.</span>
+          </small>
+        </div>
+
+        <div class="form-group full-width">
+          <label>Imagen de la Máquina {{ isEditing() ? '(Dejar en blanco para conservar actual)' : '*' }}</label>
+          <div class="custom-file-upload">
+            <input 
+              type="file" 
+              #fileInput 
+              id="machineImageFile"
+              (change)="onFileSelected($event)" 
+              accept="image/*" 
+              class="file-input-hidden">
+            <label 
+              for="machineImageFile" 
+              class="file-upload-btn" 
+              [class.has-file]="!!selectedFileName()"
+              [title]="selectedFileName() || 'Seleccionar foto de la máquina...'">
+              <span class="material-symbols-outlined file-icon">{{ selectedFileName() ? 'check_circle' : 'cloud_upload' }}</span>
+              <span class="file-label-text">{{ selectedFileName() || 'Seleccionar foto de la máquina...' }}</span>
+              <button 
+                type="button" 
+                class="btn-clear-file" 
+                *ngIf="selectedFileName()" 
+                (click)="clearSelectedFile($event)" 
+                title="Quitar archivo">
+                <span class="material-symbols-outlined">close</span>
+              </button>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group full-width">
+          <label>Video Demostrativo {{ isEditing() ? '(Dejar en blanco para conservar actual)' : '(Opcional)' }}</label>
+          <div class="custom-file-upload">
+            <input 
+              type="file" 
+              #videoInput 
+              id="machineVideoFile"
+              (change)="onVideoSelected($event)" 
+              accept="video/*" 
+              class="file-input-hidden">
+            <label 
+              for="machineVideoFile" 
+              class="file-upload-btn" 
+              [class.has-file]="!!selectedVideoFileName()"
+              [title]="selectedVideoFileName() || 'Seleccionar video de la máquina...'">
+              <span class="material-symbols-outlined file-icon">{{ selectedVideoFileName() ? 'check_circle' : 'videocam' }}</span>
+              <span class="file-label-text">{{ selectedVideoFileName() || 'Seleccionar video de la máquina...' }}</span>
+              <button 
+                type="button" 
+                class="btn-clear-file" 
+                *ngIf="selectedVideoFileName()" 
+                (click)="clearSelectedVideo($event)" 
+                title="Quitar archivo">
+                <span class="material-symbols-outlined">close</span>
+              </button>
+            </label>
+          </div>
+        </div>
+      </div>
+      
+      <div *ngIf="errorMessage()" class="error-message">
+        {{ errorMessage() }}
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-cancel" (click)="closeModal()">Cancelar</button>
+        <button type="submit" class="btn-primary" [disabled]="machineForm.invalid">
+          <span class="material-symbols-outlined">save</span>
+          {{ isEditing() ? 'Actualizar Máquina' : 'Guardar Máquina' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

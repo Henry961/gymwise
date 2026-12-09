@@ -1,0 +1,60 @@
+<div class="login-container">
+  <div class="login-card glass-panel">
+    <div class="login-header">
+      <div class="logo">
+        <span class="material-symbols-outlined logo-icon text-gradient">fitness_center</span>
+        <h1 class="text-gradient">GymWise</h1>
+      </div>
+      <p class="subtitle">¡Bienvenido de nuevo! Inicia sesión en tu cuenta.</p>
+    </div>
+
+    <div class="error-message" *ngIf="errorMessage()">
+      <span class="material-symbols-outlined">error</span>
+      {{ errorMessage() }}
+    </div>
+
+    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-form">
+      <div class="form-group">
+        <label for="username">Documento o Correo Electrónico</label>
+        <div class="input-wrapper">
+          <span class="material-symbols-outlined">person</span>
+          <input type="text" id="username" formControlName="username" placeholder="Ingresa tu documento o correo">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="password">Contraseña</label>
+        <div class="input-wrapper">
+          <span class="material-symbols-outlined">lock</span>
+          <input [type]="showPassword() ? 'text' : 'password'" id="password" formControlName="password" placeholder="Ingresa tu contraseña" class="has-toggle">
+          <button type="button" class="password-toggle-btn" (click)="togglePasswordVisibility()" [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+            <span class="material-symbols-outlined">{{ showPassword() ? 'visibility_off' : 'visibility' }}</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn-primary" [disabled]="loginForm.invalid || isLoading()">
+          <span class="material-symbols-outlined" *ngIf="isLoading()">sync</span>
+          {{ isLoading() ? 'Iniciando sesión...' : 'Iniciar Sesión' }}
+        </button>
+      </div>
+    </form>
+
+    <!-- Demo Role Quick Access -->
+    <div class="demo-roles-box">
+      <span class="demo-label">Acceso Rápido Demo (1-Click):</span>
+      <div class="demo-buttons">
+        <button type="button" class="demo-btn admin" (click)="quickDemoLogin('b@b.bb')">
+          <span class="material-symbols-outlined">shield_person</span> Admin
+        </button>
+        <button type="button" class="demo-btn trainer" (click)="quickDemoLogin('makoto@gmail.com')">
+          <span class="material-symbols-outlined">sports_gymnastics</span> Entrenador
+        </button>
+        <button type="button" class="demo-btn client" (click)="quickDemoLogin('z@z.zz')">
+          <span class="material-symbols-outlined">person</span> Socio
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

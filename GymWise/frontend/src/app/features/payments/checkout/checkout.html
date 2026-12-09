@@ -1,0 +1,442 @@
+<div class="checkout-viewport">
+  <!-- Top Secure Header -->
+  <header class="checkout-topbar">
+    <div class="brand-group">
+      <div class="gym-logo">
+        <span class="material-symbols-outlined">fitness_center</span>
+        <span>GymWise</span>
+      </div>
+      <span class="divider">|</span>
+      <div class="gateway-pill">
+        <span class="material-symbols-outlined">lock</span>
+        <span>Pasarela Segura Wompi &bull; ACH PSE &bull; PCI-DSS</span>
+      </div>
+    </div>
+    <button class="btn-back-app" (click)="returnToGymWise()">
+      <span class="material-symbols-outlined">arrow_back</span>
+      Volver a GymWise
+    </button>
+  </header>
+
+  <!-- Loading State -->
+  <div class="checkout-loading" *ngIf="loading()">
+    <div class="spinner"></div>
+    <p>Estableciendo conexión segura con la pasarela bancaria...</p>
+  </div>
+
+  <!-- Error State -->
+  <div class="checkout-error glass-panel" *ngIf="!loading() && errorMsg()">
+    <span class="material-symbols-outlined error-icon">error</span>
+    <h3>Sesión de Pago No Disponible</h3>
+    <p>{{ errorMsg() }}</p>
+    <button class="btn-primary" (click)="returnToGymWise()">Regresar al Panel</button>
+  </div>
+
+  <!-- Main Checkout Grid -->
+  <div class="checkout-grid" *ngIf="!loading() && session() as sess">
+    <!-- Left Column: Order Summary -->
+    <aside class="order-summary-card glass-panel">
+      <div class="merchant-badge">
+        <span class="verified-dot"></span>
+        Comercio Verificado: <strong>GymWise Fitness S.A.S.</strong>
+      </div>
+
+      <div class="amount-box">
+        <span class="amount-label">Total a Pagar</span>
+        <h2 class="amount-value">{{ formatCurrency(sess.amountMajor, sess.currency) }}</h2>
+        <span class="plan-pill">{{ sess.planName }}</span>
+      </div>
+
+      <div class="summary-details">
+        <div class="detail-row">
+          <span>Referencia de Orden</span>
+          <strong class="mono">{{ sess.reference }}</strong>
+        </div>
+        <div class="detail-row">
+          <span>Socio Titular</span>
+          <strong>{{ sess.customerName }}</strong>
+        </div>
+        <div class="detail-row">
+          <span>Documento</span>
+          <strong>{{ sess.customerDocument || 'N/A' }}</strong>
+        </div>
+        <div class="detail-row">
+          <span>Correo Electrónico</span>
+          <strong>{{ sess.customerEmail }}</strong>
+        </div>
+        <div class="detail-row">
+          <span>Estado Actual</span>
+          <span class="status-tag" [ngClass]="sess.status.toLowerCase()">
+            {{ sess.status === 'APPROVED' ? 'APROBADO' : sess.status === 'DECLINED' ? 'RECHAZADO' : 'PENDIENTE DE PAGO' }}
+          </span>
+        </div>
+      </div>
+
+      <div class="security-seal">
+        <span class="material-symbols-outlined">verified_user</span>
+        <div>
+          <strong>Firma Criptográfica SHA-256 Activa</strong>
+          <small class="mono">{{ sess.integritySignature | slice:0:28 }}...</small>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right Column: Interactive Payment Methods / Bank Portal / Receipt -->
+    <section class="payment-interaction-card glass-panel">
+
+      <!-- ==================================================== -->
+      <!-- STEP 1: CHOOSE METHOD & FILL PAYMENT DETAILS          -->
+      <!-- ==================================================== -->
+      <ng-container *ngIf="step() === 'FORM'">
+        <h3 class="section-heading">Selecciona tu Medio de Pago</h3>
+
+        <!-- Method Selector Tabs -->
+        <div class="method-tabs">
+          <button type="button" class="method-tab" [class.active]="selectedMethod() === 'PSE'" (click)="selectedMethod.set('PSE')">
+            <span class="pse-badge">PSE</span>
+            <div class="tab-txt">
+              <strong>Débito Bancario PSE</strong>
+              <small>Cuentas de ahorro y corriente</small>
+            </div>
+          </button>
+
+          <button type="button" class="method-tab" [class.active]="selectedMethod() === 'CARD'" (click)="selectedMethod.set('CARD')">
+            <span class="material-symbols-outlined tab-icon">credit_card</span>
+            <div class="tab-txt">
+              <strong>Tarjeta Crédito / Débito</strong>
+              <small>Visa, Mastercard, Amex</small>
+            </div>
+          </button>
+
+          <button type="button" class="method-tab" [class.active]="selectedMethod() === 'NEQUI'" (click)="selectedMethod.set('NEQUI')">
+            <span class="material-symbols-outlined tab-icon">smartphone</span>
+            <div class="tab-txt">
+              <strong>Nequi</strong>
+              <small>Pago rápido con tu celular</small>
+            </div>
+          </button>
+
+          <button type="button" class="method-tab" [class.active]="selectedMethod() === 'PAYPAL_WALLET'" (click)="selectedMethod.set('PAYPAL_WALLET')">
+            <span class="material-symbols-outlined tab-icon">account_balance_wallet</span>
+            <div class="tab-txt">
+              <strong>PayPal</strong>
+              <small>Billetera internacional</small>
+            </div>
+          </button>
+        </div>
+
+        <!-- 1A. FORMULARIO DIRECTO PSE (ACH COLOMBIA) -->
+        <div class="method-form" *ngIf="selectedMethod() === 'PSE'">
+          <div class="pse-header-banner">
+            <div class="pse-logo-circle">PSE</div>
+            <div>
+              <h4>Pagos Seguros en Línea (ACH Colombia)</h4>
+              <p>Selecciona tu entidad financiera para debitar de tu cuenta de ahorros, corriente o depósito electrónico.</p>
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group full">
+              <label>Selecciona tu Banco *</label>
+              <select [(ngModel)]="pseForm.bankCode" class="checkout-input">
+                <option *ngFor="let b of pseBanks()" [value]="b.code">{{ b.name }}</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Tipo de Persona *</label>
+              <select [(ngModel)]="pseForm.personType" class="checkout-input">
+                <option value="NATURAL">Persona Natural</option>
+                <option value="JURIDICA">Persona Jurídica / Empresa</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Tipo de Documento *</label>
+              <select [(ngModel)]="pseForm.documentType" class="checkout-input">
+                <option value="CC">Cédula de Ciudadanía (CC)</option>
+                <option value="CE">Cédula de Extranjería (CE)</option>
+                <option value="NIT">NIT Empresarial</option>
+                <option value="TI">Tarjeta de Identidad (TI)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Número de Documento *</label>
+              <input type="text" [(ngModel)]="pseForm.documentNumber" class="checkout-input" placeholder="Ej. 1020456789">
+            </div>
+
+            <div class="form-group">
+              <label>Nombre Completo del Titular *</label>
+              <input type="text" [(ngModel)]="pseForm.customerName" class="checkout-input" placeholder="Nombre y Apellido">
+            </div>
+
+            <div class="form-group">
+              <label>Correo Registrado en PSE *</label>
+              <input type="email" [(ngModel)]="pseForm.customerEmail" class="checkout-input" placeholder="correo@ejemplo.com">
+            </div>
+
+            <div class="form-group">
+              <label>Celular de Notificación *</label>
+              <input type="text" [(ngModel)]="pseForm.customerPhone" class="checkout-input" placeholder="300 123 4567">
+            </div>
+          </div>
+
+          <button type="button" class="btn-pay-now pse" (click)="proceedPseToBank()">
+            <span class="material-symbols-outlined">account_balance</span>
+            Continuar a Sucursal Virtual {{ selectedBankName() }} &rarr;
+          </button>
+        </div>
+
+        <!-- 1B. FORMULARIO DIRECTO DE TARJETA DE CRÉDITO / DÉBITO -->
+        <div class="method-form" *ngIf="selectedMethod() === 'CARD'">
+          <!-- Interactive Visual Card Preview -->
+          <div class="credit-card-preview" [ngClass]="detectedBrand().toLowerCase()">
+            <div class="card-top">
+              <span class="chip-icon"></span>
+              <span class="brand-label">{{ detectedBrand() }}</span>
+            </div>
+            <div class="card-number-display">
+              {{ cardForm.cardNumber || '•••• •••• •••• ••••' }}
+            </div>
+            <div class="card-bottom">
+              <div>
+                <small>TITULAR</small>
+                <strong>{{ cardForm.cardHolder || 'NOMBRE DEL TITULAR' }}</strong>
+              </div>
+              <div>
+                <small>VENCE</small>
+                <strong>{{ cardForm.expiry || 'MM/AA' }}</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="demo-card-bar">
+            <span>Autocompletar tarjeta de prueba:</span>
+            <button type="button" class="btn-demo-card" (click)="fillDemoCard('VISA')">Visa Demo</button>
+            <button type="button" class="btn-demo-card" (click)="fillDemoCard('MASTERCARD')">Mastercard Demo</button>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group full">
+              <label>Número de la Tarjeta *</label>
+              <input type="text" [ngModel]="cardForm.cardNumber" (input)="formatCardNumber($event)" class="checkout-input mono" placeholder="4532 •••• •••• ••••" maxlength="19">
+            </div>
+
+            <div class="form-group full">
+              <label>Nombre impreso en la tarjeta *</label>
+              <input type="text" [(ngModel)]="cardForm.cardHolder" class="checkout-input" placeholder="COMO APARECE EN LA TARJETA">
+            </div>
+
+            <div class="form-group">
+              <label>Fecha de Expiración (MM/AA) *</label>
+              <input type="text" [ngModel]="cardForm.expiry" (input)="formatExpiry($event)" class="checkout-input mono" placeholder="08/29" maxlength="5">
+            </div>
+
+            <div class="form-group">
+              <label>Código de Seguridad (CVV) *</label>
+              <input type="password" [(ngModel)]="cardForm.cvv" class="checkout-input mono" placeholder="•••" maxlength="4">
+            </div>
+
+            <div class="form-group">
+              <label>Documento del Titular *</label>
+              <input type="text" [(ngModel)]="cardForm.documentNumber" class="checkout-input" placeholder="1020456789">
+            </div>
+
+            <div class="form-group">
+              <label>Número de Cuotas *</label>
+              <select [(ngModel)]="cardForm.installments" class="checkout-input">
+                <option [ngValue]="1">1 cuota (Sin intereses)</option>
+                <option [ngValue]="2">2 cuotas</option>
+                <option [ngValue]="3">3 cuotas</option>
+                <option [ngValue]="6">6 cuotas</option>
+                <option [ngValue]="12">12 cuotas</option>
+                <option [ngValue]="24">24 cuotas</option>
+              </select>
+            </div>
+          </div>
+
+          <button type="button" class="btn-pay-now card" (click)="submitPayment('APPROVED')">
+            <span class="material-symbols-outlined">lock</span>
+            Pagar {{ formatCurrency(sess.amountMajor, sess.currency) }} con {{ detectedBrand() }}
+          </button>
+        </div>
+
+        <!-- 1C. FORMULARIO DIRECTO NEQUI -->
+        <div class="method-form" *ngIf="selectedMethod() === 'NEQUI'">
+          <div class="pse-header-banner nequi">
+            <div class="pse-logo-circle nequi">N</div>
+            <div>
+              <h4>Pago Directo con Nequi</h4>
+              <p>Ingresa tu número de celular Nequi para confirmar la notificación Push de cobro.</p>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Número de Celular Nequi *</label>
+            <input type="text" [ngModel]="nequiPhone()" (ngModelChange)="nequiPhone.set($event)" class="checkout-input mono" placeholder="300 123 4567">
+          </div>
+
+          <button type="button" class="btn-pay-now nequi" (click)="submitPayment('APPROVED')">
+            <span class="material-symbols-outlined">Send_to_mobile</span>
+            Autorizar y Pagar {{ formatCurrency(sess.amountMajor, sess.currency) }} con Nequi
+          </button>
+        </div>
+
+        <!-- 1D. FORMULARIO DIRECTO PAYPAL -->
+        <div class="method-form" *ngIf="selectedMethod() === 'PAYPAL_WALLET'">
+          <div class="pse-header-banner paypal">
+            <div class="pse-logo-circle paypal">P</div>
+            <div>
+              <h4>PayPal Express Checkout</h4>
+              <p>Paga de forma segura utilizando el saldo o tarjeta vinculada a tu cuenta PayPal.</p>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Correo de tu Cuenta PayPal *</label>
+            <input type="email" [ngModel]="paypalEmail()" (ngModelChange)="paypalEmail.set($event)" class="checkout-input" placeholder="usuario@paypal.com">
+          </div>
+
+          <button type="button" class="btn-pay-now paypal" (click)="submitPayment('APPROVED')">
+            <span class="material-symbols-outlined">verified</span>
+            Confirmar Pago con PayPal
+          </button>
+        </div>
+      </ng-container>
+
+      <!-- ==================================================== -->
+      <!-- STEP 2: SUCURSAL VIRTUAL BANCARIA ACH PSE            -->
+      <!-- ==================================================== -->
+      <ng-container *ngIf="step() === 'PSE_BANK_PORTAL'">
+        <div class="bank-portal-box">
+          <div class="bank-portal-header">
+            <div class="bank-title">
+              <span class="material-symbols-outlined">account_balance</span>
+              <div>
+                <h4>Sucursal Virtual Personas &bull; {{ selectedBankName() }}</h4>
+                <small>Pasarela de Autenticación ACH PSE Colombia</small>
+              </div>
+            </div>
+            <span class="cus-badge">{{ cusPreview() }}</span>
+          </div>
+
+          <div class="bank-summary-strip">
+            <div>
+              <span>Comercio Recaudador:</span>
+              <strong>GYMWISE FITNESS S.A.S.</strong>
+            </div>
+            <div>
+              <span>Concepto:</span>
+              <strong>{{ sess.planName }} ({{ sess.reference }})</strong>
+            </div>
+            <div>
+              <span>Valor a Debitar:</span>
+              <strong class="highlight">{{ formatCurrency(sess.amountMajor, sess.currency) }}</strong>
+            </div>
+          </div>
+
+          <div class="bank-auth-form">
+            <div class="form-group">
+              <label>Usuario / Documento registrado en {{ selectedBankName() }}</label>
+              <input type="text" [ngModel]="bankPortalUser()" (ngModelChange)="bankPortalUser.set($event)" class="checkout-input">
+            </div>
+            <div class="form-group">
+              <label>Clave Dinámica / Pin de Transacción (Demo)</label>
+              <input type="password" [ngModel]="bankPortalKey()" (ngModelChange)="bankPortalKey.set($event)" class="checkout-input mono">
+            </div>
+            <div class="account-pill">
+              <span class="material-symbols-outlined">check_circle</span>
+              <span>Cuenta de Ahorros N° ****8492 &bull; Saldo disponible verificado</span>
+            </div>
+          </div>
+
+          <div class="bank-portal-actions">
+            <button type="button" class="btn-cancel-bank" (click)="submitPayment('DECLINED')">
+              Rechazar / Cancelar
+            </button>
+            <button type="button" class="btn-approve-bank" (click)="submitPayment('APPROVED')">
+              <span class="material-symbols-outlined">verified_user</span>
+              Autorizar Débito PSE Ahora
+            </button>
+          </div>
+        </div>
+      </ng-container>
+
+      <!-- ==================================================== -->
+      <!-- STEP 3: PROCESSING ANIMATION                         -->
+      <!-- ==================================================== -->
+      <ng-container *ngIf="step() === 'PROCESSING'">
+        <div class="processing-box">
+          <div class="spinner"></div>
+          <h3>Procesando Autorización Bancaria...</h3>
+          <p>Validando firma criptográfica SHA-256 y actualizando tu membresía en GymWise.</p>
+        </div>
+      </ng-container>
+
+      <!-- ==================================================== -->
+      <!-- STEP 4: RESULTADO Y COMPROBANTE OFICIAL              -->
+      <!-- ==================================================== -->
+      <ng-container *ngIf="step() === 'RESULT'">
+        <div class="result-voucher" [class.declined]="sess.status === 'DECLINED'">
+          <div class="voucher-header">
+            <span class="material-symbols-outlined voucher-icon">
+              {{ sess.status === 'APPROVED' ? 'check_circle' : 'cancel' }}
+            </span>
+            <div>
+              <h3>{{ sess.status === 'APPROVED' ? '¡Transacción Aprobada Exitosamente!' : 'Transacción Rechazada' }}</h3>
+              <p>{{ sess.status === 'APPROVED' ? 'La membresía ha sido activada y renovada automáticamente en el sistema.' : 'La entidad financiera declinó el cobro.' }}</p>
+            </div>
+          </div>
+
+          <div class="voucher-grid">
+            <div class="v-item">
+              <span>Referencia GymWise</span>
+              <strong class="mono">{{ sess.reference }}</strong>
+            </div>
+            <div class="v-item">
+              <span>ID Transacción Pasarela</span>
+              <strong class="mono">{{ sess.gatewayTransactionId || completedTx()?.gatewayTransactionId || 'WOMPI-OK' }}</strong>
+            </div>
+            <div class="v-item">
+              <span>Medio de Pago</span>
+              <strong>{{ completedTx()?.paymentMethod || sess.paymentMethod }} ({{ sess.gateway }})</strong>
+            </div>
+            <div class="v-item" *ngIf="sess.metadata?.['bankName']">
+              <span>Entidad Bancaria PSE</span>
+              <strong>{{ sess.metadata?.['bankName'] }} ({{ sess.metadata?.['cusCode'] }})</strong>
+            </div>
+            <div class="v-item" *ngIf="sess.metadata?.['cardLast4']">
+              <span>Tarjeta Utilizada</span>
+              <strong>{{ sess.metadata?.['cardBrand'] }} **** {{ sess.metadata?.['cardLast4'] }} ({{ sess.metadata?.['installments'] }} cuota/s)</strong>
+            </div>
+            <div class="v-item">
+              <span>Código de Autorización</span>
+              <strong class="mono">{{ sess.metadata?.['authorizationCode'] || '948201' }}</strong>
+            </div>
+            <div class="v-item">
+              <span>Monto Total Pagado</span>
+              <strong class="text-emerald">{{ formatCurrency(sess.amountMajor, sess.currency) }}</strong>
+            </div>
+          </div>
+
+          <div class="voucher-actions">
+            <button type="button" class="btn-print" (click)="printReceipt()">
+              <span class="material-symbols-outlined">print</span>
+              Imprimir Comprobante
+            </button>
+            <button type="button" class="btn-return" *ngIf="sess.status === 'DECLINED'" (click)="step.set('FORM')">
+              Intentar con otro medio de pago
+            </button>
+            <button type="button" class="btn-primary-go" (click)="returnToGymWise()">
+              <span class="material-symbols-outlined">dashboard</span>
+              Finalizar y Volver a GymWise
+            </button>
+          </div>
+        </div>
+      </ng-container>
+
+    </section>
+  </div>
+</div>
+

@@ -1,0 +1,13 @@
+<div class="stat-card glass-panel">
+  <div class="stat-icon-wrapper" [class]="colorType()">
+    <span class="material-symbols-outlined">{{ icon() }}</span>
+  </div>
+  <div class="stat-info">
+    <p class="stat-label">{{ label() }}</p>
+    <h3 class="stat-value">{{ value() }}</h3>
+    <div class="stat-trend" [class]="trendType()">
+      <span class="material-symbols-outlined">{{ trendIcon() }}</span>
+      <span>{{ trendValue() }}</span>
+    </div>
+  </div>
+</div>

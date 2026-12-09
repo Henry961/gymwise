@@ -1,0 +1,908 @@
+<div class="client-dashboard-container">
+
+  <!-- Loading State -->
+  <div class="client-loading-state" *ngIf="isLoading()">
+    <span class="material-symbols-outlined spin">progress_activity</span>
+    <p>Cargando tu portal de socio en GymWise...</p>
+  </div>
+
+  <div class="client-dashboard-content" *ngIf="!isLoading()">
+
+    <!-- Flash Feedback Banner -->
+    <div class="client-flash-banner" *ngIf="actionFeedback()" [ngClass]="actionFeedback()!.type">
+      <span class="material-symbols-outlined">
+        {{ actionFeedback()!.type === 'success' ? 'check_circle' : 'error' }}
+      </span>
+      <span class="flash-text">{{ actionFeedback()!.text }}</span>
+      <button type="button" class="close-flash" (click)="actionFeedback.set(null)">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+    
+    <!-- ======================================================== -->
+    <!-- 1. WELCOME MOTIVATIONAL BANNER                           -->
+    <!-- ======================================================== -->
+    <div class="welcome-banner glass-panel">
+      <div class="welcome-text-side">
+        <div class="welcome-title-row">
+          <h1 class="welcome-heading">{{ clientOverview()?.greeting }}</h1>
+          <span class="level-badge" [class.vip]="clientOverview()?.membership?.isVip">
+            <span class="material-symbols-outlined">workspace_premium</span>
+            {{ clientOverview()?.memberLevel }}
+          </span>
+        </div>
+        <p class="welcome-quote">
+          <span class="material-symbols-outlined quote-icon">format_quote</span>
+          {{ clientOverview()?.motivationalQuote }}
+        </p>
+      </div>
+
+      <div class="welcome-badges-side">
+        <button
+          type="button"
+          class="checkin-pill-btn"
+          [class.checked]="clientOverview()?.checkedInToday"
+          [disabled]="isCheckingIn()"
+          (click)="registerSelfCheckIn()"
+          title="Registrar mi entrada física hoy en el gimnasio">
+          <span class="material-symbols-outlined" [class.spin]="isCheckingIn()">
+            {{ isCheckingIn() ? 'sync' : (clientOverview()?.checkedInToday ? 'verified' : 'qr_code_scanner') }}
+          </span>
+          <div class="checkin-meta">
+            <strong>{{ clientOverview()?.checkedInToday ? 'Asistencia Registrada' : 'Registrar Check-in Hoy' }}</strong>
+            <span>{{ clientOverview()?.checkedInToday ? '¡Buen entrenamiento!' : 'Marcar entrada a sede' }}</span>
+          </div>
+        </button>
+
+        <div class="streak-pill" title="Días consecutivos de entrenamiento">
+          <span class="material-symbols-outlined fire-icon">local_fire_department</span>
+          <div class="streak-meta">
+            <strong>{{ clientOverview()?.kpis?.streakDays }} días</strong>
+            <span>Racha activa</span>
+          </div>
+        </div>
+        <div class="code-pill">
+          <span class="material-symbols-outlined">badge</span>
+          <div class="code-meta">
+            <strong>{{ clientOverview()?.memberCode }}</strong>
+            <span>Socio GymWise</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- 2. GAMIFIED STAT CARDS (4 KPIS)                          -->
+    <!-- ======================================================== -->
+    <div class="kpi-grid">
+      
+      <!-- KPI 1: Membresía y Plan -->
+      <div class="kpi-card glass-panel plan-kpi">
+        <div class="kpi-icon-box plan">
+          <span class="material-symbols-outlined">card_membership</span>
+        </div>
+        <div class="kpi-info">
+          <span class="kpi-label">Mi Membresía</span>
+          <h3 class="kpi-value">{{ clientOverview()?.membership?.planName }}</h3>
+          <div class="kpi-sub-row">
+            <span class="status-indicator-dot" [class.active]="clientOverview()?.membership?.status === 'ACTIVA'"></span>
+            <span class="kpi-subtext">
+              {{ clientOverview()?.membership?.daysRemaining }} días restantes • {{ clientOverview()?.membership?.status }}
+            </span>
+          </div>
+          <button type="button" class="kpi-mini-action" (click)="openRenewModal()">
+            <span class="material-symbols-outlined">payments</span>
+            {{ clientOverview()?.membership?.status === 'VENCIDA' ? 'Renovar Ahora en Línea' : 'Cambiar o Extender Plan' }}
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI 2: Próximo Entrenamiento -->
+      <div class="kpi-card glass-panel training-kpi">
+        <div class="kpi-icon-box training">
+          <span class="material-symbols-outlined">fitness_center</span>
+        </div>
+        <div class="kpi-info">
+          <span class="kpi-label">Próximo Entrenamiento</span>
+          <div class="kpi-value-row">
+            <h3 class="kpi-value" *ngIf="clientOverview()?.nextVipSession">
+              {{ clientOverview()?.nextVipSession?.sessionDate | date:'dd MMM' }} • {{ clientOverview()?.nextVipSession?.startTime }}
+            </h3>
+            <h3 class="kpi-value muted" *ngIf="!clientOverview()?.nextVipSession">
+              {{ clientOverview()?.membership?.isVip ? 'Sin cita próxima' : 'Entrenamiento Libre' }}
+            </h3>
+            <span class="today-tag" *ngIf="clientOverview()?.nextVipSession?.isToday">¡HOY!</span>
+          </div>
+          <span class="kpi-subtext" *ngIf="clientOverview()?.nextVipSession">
+            Con {{ clientOverview()?.nextVipSession?.trainerName }}
+          </span>
+          <span class="kpi-subtext" *ngIf="!clientOverview()?.nextVipSession">
+            {{ clientOverview()?.membership?.isVip ? 'Coordina con tu entrenador' : 'Acceso general disponible hoy' }}
+          </span>
+        </div>
+      </div>
+
+      <!-- KPI 3: Asistencias del Mes -->
+      <div class="kpi-card glass-panel goal-kpi">
+        <div class="kpi-icon-box goal">
+          <span class="material-symbols-outlined">task_alt</span>
+        </div>
+        <div class="kpi-info">
+          <span class="kpi-label">Asistencias Este Mes</span>
+          <h3 class="kpi-value">
+            {{ clientOverview()?.kpis?.attendancesThisMonth }} <span class="goal-total">/ {{ clientOverview()?.kpis?.monthlyGoal }}</span>
+          </h3>
+          <div class="progress-bar-container">
+            <div class="progress-bar-fill" [style.width.%]="clientOverview()?.kpis?.goalPercentage || 0"></div>
+          </div>
+          <span class="kpi-subtext">{{ clientOverview()?.kpis?.goalPercentage }}% de tu meta mensual alcanzada</span>
+        </div>
+      </div>
+
+      <!-- KPI 4: Calorías y Esfuerzo -->
+      <div class="kpi-card glass-panel calories-kpi">
+        <div class="kpi-icon-box calories">
+          <span class="material-symbols-outlined">local_fire_department</span>
+        </div>
+        <div class="kpi-info">
+          <span class="kpi-label">Gasto Estimado</span>
+          <h3 class="kpi-value">{{ clientOverview()?.kpis?.caloriesEstimate }}</h3>
+          <span class="kpi-subtext">Estimación basada en tus asistencias activas</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- 3. MAIN DASHBOARD CONTENT (2 COLUMNS: 2/3 + 1/3)         -->
+    <!-- ======================================================== -->
+    <div class="dashboard-columns-grid">
+      
+      <!-- ====================================================== -->
+      <!-- LEFT COLUMN: MAIN WORKOUT & HABIT TRACKING (2/3)       -->
+      <!-- ====================================================== -->
+      <div class="main-column">
+
+        <!-- DEDICATED TRAINER & NEXT VIP SESSION CARD -->
+        <div class="card-box glass-panel vip-trainer-card">
+          <div class="card-box-header">
+            <div class="header-title-group">
+              <span class="material-symbols-outlined header-icon" [ngClass]="clientOverview()?.membership?.isVip ? 'gold' : 'indigo'">
+                {{ clientOverview()?.membership?.isVip ? 'workspace_premium' : 'fitness_center' }}
+              </span>
+              <div>
+                <h3 *ngIf="clientOverview()?.membership?.isVip">Mi Entrenador Personal & Próxima Sesión VIP</h3>
+                <h3 *ngIf="!clientOverview()?.membership?.isVip">Entrenador Personal & Sesiones 1-a-1</h3>
+                <p class="header-subtitle" *ngIf="clientOverview()?.membership?.isVip">Atención exclusiva 1-a-1 de 1 hora para tu membresía</p>
+                <p class="header-subtitle" *ngIf="!clientOverview()?.membership?.isVip">Exclusivo para planes Personalizado y VIP Anual</p>
+              </div>
+            </div>
+            <span class="vip-shield-tag" *ngIf="clientOverview()?.membership?.isVip">
+              <span class="material-symbols-outlined">verified</span>
+              100% Dedicado
+            </span>
+            <span class="vip-shield-tag general-info" *ngIf="!clientOverview()?.membership?.isVip">
+              <span class="material-symbols-outlined">stars</span>
+              Upgrade Disponible
+            </span>
+          </div>
+
+          <div class="card-box-body">
+            <!-- Case 1: VIP/Personalizado Member WITH dedicated trainer -->
+            <div class="trainer-vip-layout" *ngIf="clientOverview()?.membership?.isVip && clientOverview()?.dedicatedTrainer">
+              <div class="trainer-profile-snippet">
+                <div class="trainer-avatar-ring">
+                  <span class="trainer-letter">{{ clientOverview()?.dedicatedTrainer?.name?.charAt(0) || 'E' }}</span>
+                </div>
+                <div class="trainer-details">
+                  <h4>{{ clientOverview()?.dedicatedTrainer?.name }}</h4>
+                  <span class="trainer-role-tag">{{ clientOverview()?.dedicatedTrainer?.specialty }}</span>
+                  <span class="trainer-email">{{ clientOverview()?.dedicatedTrainer?.email }}</span>
+                </div>
+              </div>
+
+              <!-- Next Session Box -->
+              <div class="next-session-highlight" *ngIf="clientOverview()?.nextVipSession">
+                <div class="session-highlight-header">
+                  <span class="session-badge scheduled">Sesión VIP Programada (1 Hora)</span>
+                  <span class="today-pulse" *ngIf="clientOverview()?.nextVipSession?.isToday">¡ES HOY!</span>
+                </div>
+
+                <div class="session-timing-row">
+                  <div class="time-block">
+                    <span class="material-symbols-outlined">event</span>
+                    <strong>{{ clientOverview()?.nextVipSession?.sessionDate | date:'fullDate' }}</strong>
+                  </div>
+                  <div class="time-block">
+                    <span class="material-symbols-outlined">schedule</span>
+                    <strong>{{ clientOverview()?.nextVipSession?.startTime }} - {{ clientOverview()?.nextVipSession?.endTime }}</strong>
+                  </div>
+                </div>
+
+                <p class="session-notes-box" *ngIf="clientOverview()?.nextVipSession?.notes">
+                  <span class="material-symbols-outlined">description</span>
+                  <span><strong>Plan de hoy:</strong> {{ clientOverview()?.nextVipSession?.notes }}</span>
+                </p>
+              </div>
+
+              <!-- When no upcoming session -->
+              <div class="no-session-callout" *ngIf="!clientOverview()?.nextVipSession">
+                <div class="callout-icon">
+                  <span class="material-symbols-outlined">event_available</span>
+                </div>
+                <div class="callout-text">
+                  <h5>No tienes sesiones VIP programadas próximamente</h5>
+                  <p>Habla con tu entrenador <strong>{{ clientOverview()?.dedicatedTrainer?.name }}</strong> o acércate a recepción para fijar tu horario semanal de 1 hora.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Case 2: VIP/Personalizado Member WITHOUT dedicated trainer yet -->
+            <div class="no-trainer-callout" *ngIf="clientOverview()?.membership?.isVip && !clientOverview()?.dedicatedTrainer">
+              <div class="callout-icon amber">
+                <span class="material-symbols-outlined">person_add</span>
+              </div>
+              <div class="callout-text">
+                <h5>Aún no tienes un entrenador asignado</h5>
+                <p>Tu membresía te da acceso a sesiones personalizadas de 1 hora. Solicita tu asignación en la recepción de GymWise para comenzar tu acompañamiento exclusivo.</p>
+              </div>
+            </div>
+
+            <!-- Case 3: GENERAL Membership (No personal trainer assigned) -->
+            <div class="general-plan-callout" *ngIf="!clientOverview()?.membership?.isVip">
+              <div class="general-callout-header">
+                <div class="callout-icon cyan">
+                  <span class="material-symbols-outlined">fitness_center</span>
+                </div>
+                <div class="callout-text">
+                  <h5>Membresía General: Entrenamiento Autónomo & Clases</h5>
+                  <p>
+                    Tu membresía actual incluye acceso ilimitado a todas las máquinas de la sede, áreas de peso libre y reserva de clases dirigidas. 
+                    Los entrenadores personales dedicados y las sesiones 1-a-1 de 1 hora son exclusivos de los planes <strong>Personalizado</strong> y <strong>VIP Anual</strong>.
+                  </p>
+                </div>
+              </div>
+
+              <div class="plan-feature-chips">
+                <span class="chip">
+                  <span class="material-symbols-outlined">check_circle</span>
+                  Musculación & Cardio 100% Libre
+                </span>
+                <span class="chip">
+                  <span class="material-symbols-outlined">check_circle</span>
+                  Clases Grupales Incluidas
+                </span>
+                <button type="button" class="chip vip-upgrade clickable-chip" (click)="openRenewModal(2)">
+                  <span class="material-symbols-outlined">workspace_premium</span>
+                  ¿Quieres un coach 1-a-1? Haz tu upgrade en línea aquí
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- ======================================================== -->
+        <!-- 3.5 AI WORKOUT ROUTINE & BIOMETRICS SECTION              -->
+        <!-- ======================================================== -->
+        <div class="card-box glass-panel routine-box">
+          <div class="card-box-header">
+            <div class="header-title-group">
+              <span class="material-symbols-outlined header-icon cyan">psychology</span>
+              <div>
+                <h3>Mi Plan de Entrenamiento Inteligente (4 Semanas) & Biometría</h3>
+                <p class="header-subtitle">Periodización adaptativa calculada con Inteligencia Artificial según tus medidas y objetivos</p>
+              </div>
+            </div>
+            <div class="routine-header-actions">
+              <span class="routine-status-badge active" *ngIf="clientOverview()?.activeRoutine">
+                <span class="material-symbols-outlined">auto_awesome</span>
+                Activo
+              </span>
+              <button type="button" class="btn-bio-edit" (click)="openBiometricsModal()">
+                <span class="material-symbols-outlined">straighten</span>
+                Mis Medidas y Objetivos
+              </button>
+            </div>
+          </div>
+
+          <div class="card-box-body">
+            <!-- Biometrics Snapshot Strip -->
+            <div class="biometrics-strip" *ngIf="clientOverview()?.biometrics as bio">
+              <div class="bio-metric">
+                <span class="bio-label">Peso Actual</span>
+                <strong>{{ bio.weight ? (bio.weight + ' kg') : 'Sin registro' }}</strong>
+              </div>
+              <div class="bio-metric">
+                <span class="bio-label">Estatura</span>
+                <strong>{{ bio.height ? (bio.height + ' m') : 'Sin registro' }}</strong>
+              </div>
+              <div class="bio-metric">
+                <span class="bio-label">IMC ({{ bio.bmiCategory || 'Base' }})</span>
+                <strong>{{ bio.bmi || '--' }}</strong>
+              </div>
+              <div class="bio-metric">
+                <span class="bio-label">Cintura / Pecho</span>
+                <strong>{{ bio.waist || '--' }} / {{ bio.chest || '--' }} cm</strong>
+              </div>
+              <div class="bio-metric goal-metric">
+                <span class="bio-label">Objetivo Deportivo</span>
+                <strong>{{ bio.goal || 'Acondicionamiento General' }}</strong>
+              </div>
+            </div>
+
+            <div class="routine-active-preview" *ngIf="clientOverview()?.activeRoutine">
+              <div class="routine-meta-banner">
+                <div class="meta-item">
+                  <span class="material-symbols-outlined">calendar_month</span>
+                  <span>Generado: <strong>{{ clientOverview()?.activeRoutine?.dateCreated | date:'mediumDate' }}</strong></span>
+                </div>
+                <div class="meta-item">
+                  <span class="material-symbols-outlined">schedule</span>
+                  <span>Ciclo vigente de 28 días</span>
+                </div>
+              </div>
+              <p class="routine-summary-snippet">
+                Tu rutina personalizada incluye progresión estructurada de 4 semanas (Adaptación, Volumen, Intensificación y Descarga Activa) con series, repeticiones, descansos y notas biomecánicas.
+              </p>
+              <div class="routine-action-row">
+                <button type="button" class="btn-view-routine" (click)="toggleRoutineModal()">
+                  <span class="material-symbols-outlined">visibility</span>
+                  Consultar Mi Rutina Completa
+                </button>
+                <button
+                  type="button"
+                  class="btn-recalibrate-ai"
+                  [disabled]="isGeneratingAi()"
+                  (click)="triggerAiRoutineDirectly()">
+                  <span class="material-symbols-outlined" [class.spin]="isGeneratingAi()">
+                    {{ isGeneratingAi() ? 'sync' : 'auto_awesome' }}
+                  </span>
+                  {{ isGeneratingAi() ? 'Calibrando Rutina con IA...' : 'Recalibrar Rutina con IA' }}
+                </button>
+              </div>
+            </div>
+
+            <div class="routine-empty-state" *ngIf="!clientOverview()?.activeRoutine">
+              <span class="material-symbols-outlined empty-icon">psychology</span>
+              <h4>¿Listo para tu Plan de Entrenamiento Inteligente de 4 Semanas?</h4>
+              <p>Registra tus medidas corporales y tu objetivo deportivo para que el motor de Inteligencia Artificial estructure tu rutina personalizada al instante.</p>
+              <div class="empty-routine-actions">
+                <button type="button" class="btn-recalibrate-ai" (click)="openBiometricsModal()">
+                  <span class="material-symbols-outlined">auto_awesome</span>
+                  Configurar Biometría y Generar Rutina con IA
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ATTENDANCE & HABIT CHART -->
+        <div class="card-box glass-panel chart-box">
+          <div class="card-box-header">
+            <div class="header-title-group">
+              <span class="material-symbols-outlined header-icon indigo">monitoring</span>
+              <div>
+                <h3>Mi Frecuencia de Entrenamiento Semanal</h3>
+                <p class="header-subtitle">Días asistidos en las últimas semanas vs. tu meta recomendada</p>
+              </div>
+            </div>
+            <div class="chart-summary-badge">
+              <span class="material-symbols-outlined">bolt</span>
+              Constancia Óptima
+            </div>
+          </div>
+
+          <div class="card-box-body">
+            <div class="chart-wrapper">
+              <canvas #clientChartCanvas id="clientAttendanceChart"></canvas>
+            </div>
+            <div class="chart-footer-metrics">
+              <div class="chart-metric-item">
+                <span class="metric-dot purple"></span>
+                <span>Días entrenados por semana</span>
+              </div>
+              <div class="chart-metric-item">
+                <span class="metric-dot green"></span>
+                <span>Meta semanal (4 días recomendados)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- UPCOMING / SUGGESTED CLASSES -->
+        <div class="card-box glass-panel classes-box">
+          <div class="card-box-header">
+            <div class="header-title-group">
+              <span class="material-symbols-outlined header-icon emerald">event_available</span>
+              <div>
+                <h3>Clases Grupales de la Semana</h3>
+                <p class="header-subtitle">Entrena en grupo y mantén la motivación alta</p>
+              </div>
+            </div>
+            <button type="button" class="btn-link-action" (click)="goToClasses()">
+              Ver todas las clases
+              <span class="material-symbols-outlined">arrow_forward</span>
+            </button>
+          </div>
+
+          <div class="card-box-body p-0">
+            <div class="client-classes-list">
+              <div class="client-class-row" *ngFor="let c of clientOverview()?.upcomingClasses">
+                <div class="class-time-col">
+                  <span class="class-time-text">{{ c.time }}</span>
+                  <span class="class-room-badge">{{ c.room }}</span>
+                </div>
+
+                <div class="class-main-col">
+                  <h4>{{ c.className }}</h4>
+                  <div class="class-meta">
+                    <span class="material-symbols-outlined">person</span>
+                    <span>Instructor: {{ c.instructorName }}</span>
+                  </div>
+                </div>
+
+                <div class="class-status-col">
+                  <span class="class-enroll-badge" *ngIf="c.isEnrolled">
+                    <span class="material-symbols-outlined">check_circle</span>
+                    Inscrito
+                  </span>
+                  <button type="button" class="btn-enroll-quick" *ngIf="!c.isEnrolled" (click)="goToClasses()">
+                    Reservar Cupo
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ====================================================== -->
+      <!-- RIGHT COLUMN: DIGITAL PASS & QUICK HUB (1/3)           -->
+      <!-- ====================================================== -->
+      <div class="side-column">
+
+        <!-- DIGITAL GYM PASS (CARNET VIRTUAL) -->
+        <div class="digital-pass-card" [class.vip-pass]="clientOverview()?.membership?.isVip">
+          <div class="pass-hologram"></div>
+          <div class="pass-top">
+            <div class="pass-brand">
+              <span class="material-symbols-outlined pass-logo-icon">fitness_center</span>
+              <span class="pass-logo-text">GymWise</span>
+            </div>
+            <span class="pass-type-badge">{{ clientOverview()?.membership?.planTypeBadge }}</span>
+          </div>
+
+          <div class="pass-chip-row">
+            <div class="emv-chip">
+              <div class="chip-line"></div>
+              <div class="chip-line"></div>
+            </div>
+            <span class="material-symbols-outlined nfc-icon">contactless</span>
+          </div>
+
+          <div class="pass-user-block">
+            <div class="pass-user-name">{{ clientOverview()?.fullName }}</div>
+            <div class="pass-member-code">{{ clientOverview()?.memberCode }}</div>
+          </div>
+
+          <div class="pass-bottom">
+            <div class="pass-plan-info">
+              <span class="pass-label">Membresía</span>
+              <strong class="pass-val">{{ clientOverview()?.membership?.planName }}</strong>
+            </div>
+            <div class="pass-status-info">
+              <span class="pass-label">Estado</span>
+              <span class="pass-status-pill">
+                <span class="live-dot"></span>
+                {{ clientOverview()?.membership?.status }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- QUICK ACCESS HUB -->
+        <div class="card-box glass-panel quick-hub-card">
+          <div class="card-box-header">
+            <h3>Atajos Rápidos</h3>
+          </div>
+          <div class="quick-buttons-group">
+            <button type="button" class="quick-nav-btn" (click)="goToExercises()">
+              <div class="btn-icon-circle purple">
+                <span class="material-symbols-outlined">directions_run</span>
+              </div>
+              <div class="btn-text-group">
+                <strong>Explorar Ejercicios</strong>
+                <span>Guías de técnica y rutinas</span>
+              </div>
+              <span class="material-symbols-outlined chevron">chevron_right</span>
+            </button>
+
+            <button type="button" class="quick-nav-btn" (click)="goToMachines()">
+              <div class="btn-icon-circle blue">
+                <span class="material-symbols-outlined">fitness_center</span>
+              </div>
+              <div class="btn-text-group">
+                <strong>Máquinas del Gimnasio</strong>
+                <span>Ubicación y grupos musculares</span>
+              </div>
+              <span class="material-symbols-outlined chevron">chevron_right</span>
+            </button>
+
+            <button type="button" class="quick-nav-btn" (click)="goToClasses()">
+              <div class="btn-icon-circle emerald">
+                <span class="material-symbols-outlined">event_available</span>
+              </div>
+              <div class="btn-text-group">
+                <strong>Horario de Clases</strong>
+                <span>Reserva tu lugar en vivo</span>
+              </div>
+              <span class="material-symbols-outlined chevron">chevron_right</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- DAILY HEALTH & NUTRITION TIP -->
+        <div class="card-box glass-panel daily-tip-card">
+          <div class="tip-top-row">
+            <span class="material-symbols-outlined tip-icon">tips_and_updates</span>
+            <strong>Tip del Día para tu Bienestar</strong>
+          </div>
+          <p class="tip-content">{{ clientOverview()?.dailyTip }}</p>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- MODAL: CONSULTA COMPLETA DE RUTINA IA                   -->
+  <!-- ======================================================== -->
+  <div class="routine-modal-backdrop" *ngIf="showRoutineModal()" (click)="toggleRoutineModal()">
+    <div class="routine-modal-dialog glass-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <span class="material-symbols-outlined header-icon cyan">psychology</span>
+          <div>
+            <h3>Plan de Entrenamiento Inteligente</h3>
+            <span class="modal-subtitle">Generado por GymWise AI • Periodización de 4 Semanas</span>
+          </div>
+        </div>
+        <button type="button" class="btn-close-modal" (click)="toggleRoutineModal()">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="modal-routine-meta" *ngIf="clientOverview()?.activeRoutine">
+          <div class="meta-chip">
+            <span class="material-symbols-outlined">event</span>
+            <span>Fecha de Emisión: {{ clientOverview()?.activeRoutine?.dateCreated | date:'mediumDate' }}</span>
+          </div>
+          <div class="meta-chip active">
+            <span class="material-symbols-outlined">verified</span>
+            <span>Vigente por 28 días</span>
+          </div>
+        </div>
+
+        <div class="routine-text-container">
+          <pre class="routine-pre-text">{{ clientOverview()?.activeRoutine?.routineText }}</pre>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-done" (click)="toggleRoutineModal()">Cerrar Consulta</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- MODAL 2: FICHA BIOMÉTRICA Y CALIBRACIÓN IA            -->
+  <!-- ======================================================== -->
+  <div class="routine-modal-backdrop" *ngIf="showBiometricsModal()" (click)="closeBiometricsModal()">
+    <div class="routine-modal-dialog bio-modal glass-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <span class="material-symbols-outlined header-icon cyan">straighten</span>
+          <div>
+            <h3>Mi Ficha Biométrica y Objetivos Deportivos</h3>
+            <span class="modal-subtitle">Actualiza tus medidas corporales para calibrar tu entrenamiento con IA</span>
+          </div>
+        </div>
+        <button type="button" class="btn-close-modal" (click)="closeBiometricsModal()">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="bio-form-grid">
+          <div class="form-field">
+            <label>Peso Corporal (kg) *</label>
+            <input type="number" step="0.1" [(ngModel)]="bioForm.weight" placeholder="Ej: 72.5" />
+          </div>
+          <div class="form-field">
+            <label>Estatura (metros) *</label>
+            <input type="number" step="0.01" [(ngModel)]="bioForm.height" placeholder="Ej: 1.74" />
+          </div>
+          <div class="form-field">
+            <label>Perímetro de Cintura (cm)</label>
+            <input type="number" step="0.5" [(ngModel)]="bioForm.waist" placeholder="Ej: 80" />
+          </div>
+          <div class="form-field">
+            <label>Perímetro de Pecho (cm)</label>
+            <input type="number" step="0.5" [(ngModel)]="bioForm.chest" placeholder="Ej: 98" />
+          </div>
+          <div class="form-field">
+            <label>Perímetro de Brazo (cm)</label>
+            <input type="number" step="0.5" [(ngModel)]="bioForm.leftArm" placeholder="Ej: 35" />
+          </div>
+          <div class="form-field">
+            <label>Perímetro de Cadera / Muslo (cm)</label>
+            <input type="number" step="0.5" [(ngModel)]="bioForm.hip" placeholder="Ej: 96" />
+          </div>
+
+          <div class="form-field full-span">
+            <label>Objetivo Deportivo Principal *</label>
+            <select [(ngModel)]="bioForm.goal">
+              <option *ngFor="let g of fitnessGoals" [value]="g">{{ g }}</option>
+            </select>
+          </div>
+
+          <div class="form-field full-span">
+            <label>Limitaciones o Lesiones Médicas (Seguridad Biomecánica)</label>
+            <input
+              type="text"
+              [(ngModel)]="bioForm.limitations"
+              placeholder="Ej: Ninguna, molestia en rodilla derecha, dolor lumbar leve..." />
+          </div>
+
+          <div class="form-field full-span">
+            <label>Preferencias o Restricciones Nutricionales</label>
+            <input
+              type="text"
+              [(ngModel)]="bioForm.dietaryRestrictions"
+              placeholder="Ej: Alta en proteína magra, sin lactosa, vegetariana..." />
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer between">
+        <button type="button" class="btn-secondary-modal" (click)="closeBiometricsModal()">Cancelar</button>
+        <div class="footer-right-btns">
+          <button
+            type="button"
+            class="btn-save-only"
+            [disabled]="isSavingBiometrics() || isGeneratingAi()"
+            (click)="saveBiometrics(false)">
+            {{ isSavingBiometrics() ? 'Guardando...' : 'Solo Guardar Medidas' }}
+          </button>
+          <button
+            type="button"
+            class="btn-recalibrate-ai"
+            [disabled]="isSavingBiometrics() || isGeneratingAi()"
+            (click)="saveBiometrics(true)">
+            <span class="material-symbols-outlined" [class.spin]="isGeneratingAi()">
+              {{ isGeneratingAi() ? 'sync' : 'auto_awesome' }}
+            </span>
+            {{ isGeneratingAi() ? 'Generando Plan con IA...' : 'Guardar y Generar Rutina IA (4 Semanas)' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- MODAL 3: RENOVACIÓN / UPGRADE EN LÍNEA (PASARELA WOMPI)  -->
+  <!-- ======================================================== -->
+  <div class="routine-modal-backdrop" *ngIf="showRenewModal()" (click)="closeRenewModal()">
+    <div class="routine-modal-dialog renew-modal glass-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <span class="material-symbols-outlined header-icon emerald">payments</span>
+          <div>
+            <h3>Renovar o Mejorar Mi Membresía en Línea</h3>
+            <span class="modal-subtitle">Activación inmediata • Pasarela segura Wompi Colombia</span>
+          </div>
+        </div>
+        <button type="button" class="btn-close-modal" (click)="closeRenewModal()">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <label class="section-step-label">1. Selecciona tu Plan de Entrenamiento</label>
+        <div class="plans-selector-grid">
+          <div
+            class="plan-option-card"
+            *ngFor="let p of availablePlans"
+            [class.selected]="renewForm.membershipId === p.id"
+            (click)="renewForm.membershipId = p.id">
+            <div class="plan-top">
+              <span class="plan-badge">{{ p.badge }}</span>
+              <span class="material-symbols-outlined check-icon">
+                {{ renewForm.membershipId === p.id ? 'radio_button_checked' : 'radio_button_unchecked' }}
+              </span>
+            </div>
+            <h4>{{ p.name }}</h4>
+            <div class="plan-price">
+              <strong>${{ p.priceCOP | number }} COP</strong>
+              <span>/ {{ p.period }}</span>
+            </div>
+            <ul class="plan-features">
+              <li *ngFor="let f of p.features">
+                <span class="material-symbols-outlined">check</span>
+                {{ f }}
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <label class="section-step-label" style="margin-top: 1.25rem;" *ngIf="!pseStep()">2. Método de Pago en Línea (PSE &bull; Tarjeta &bull; Wompi)</label>
+        <div class="payment-methods-row" *ngIf="!pseStep()">
+          <button
+            type="button"
+            class="method-pill"
+            [class.active]="renewForm.paymentMethod === 'PSE'"
+            (click)="renewForm.paymentMethod = 'PSE'">
+            <span class="material-symbols-outlined">account_balance</span>
+            PSE Débito Bancario
+          </button>
+          <button
+            type="button"
+            class="method-pill"
+            [class.active]="renewForm.paymentMethod === 'CARD'"
+            (click)="renewForm.paymentMethod = 'CARD'">
+            <span class="material-symbols-outlined">credit_card</span>
+            Tarjeta Crédito / Débito
+          </button>
+          <button
+            type="button"
+            class="method-pill"
+            [class.active]="renewForm.paymentMethod === 'NEQUI'"
+            (click)="renewForm.paymentMethod = 'NEQUI'">
+            <span class="material-symbols-outlined">smartphone</span>
+            Nequi
+          </button>
+        </div>
+
+        <!-- FORMULARIO DIRECTO PSE (ACH COLOMBIA) -->
+        <div class="client-checkout-box" *ngIf="renewForm.paymentMethod === 'PSE' && !pseStep()">
+          <div class="bio-form-grid" style="margin-top: 0.75rem;">
+            <div class="form-field">
+              <label>Selecciona tu Banco (ACH PSE) *</label>
+              <select [(ngModel)]="renewForm.bankCode">
+                <option *ngFor="let b of pseBanksList" [value]="b.code">{{ b.name }}</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label>Tipo de Persona *</label>
+              <select [(ngModel)]="renewForm.personType">
+                <option value="NATURAL">Persona Natural</option>
+                <option value="JURIDICA">Persona Jurídica</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label>Tipo de Documento *</label>
+              <select [(ngModel)]="renewForm.documentType">
+                <option value="CC">Cédula de Ciudadanía (CC)</option>
+                <option value="CE">Cédula de Extranjería (CE)</option>
+                <option value="NIT">NIT</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label>Número de Documento *</label>
+              <input type="text" [(ngModel)]="renewForm.documentNumber" placeholder="1020456789" />
+            </div>
+          </div>
+        </div>
+
+        <!-- SUCURSAL VIRTUAL BANCARIA PSE -->
+        <div class="client-pse-bank-portal" *ngIf="renewForm.paymentMethod === 'PSE' && pseStep()">
+          <div class="pse-portal-top">
+            <div>
+              <span class="pse-tag">PASARELA BANCARIA ACH PSE</span>
+              <h4>Sucursal Virtual {{ getSelectedPseBankName() }}</h4>
+            </div>
+            <span class="cus-pill">{{ cusCodePreview() }}</span>
+          </div>
+          <div class="pse-portal-grid">
+            <div><span>Comercio:</span> <strong>GYMWISE FITNESS S.A.S.</strong></div>
+            <div><span>Plan Seleccionado:</span> <strong>{{ getSelectedPlan().name }}</strong></div>
+            <div><span>Titular:</span> <strong>{{ clientOverview()?.fullName }} ({{ renewForm.documentType }} {{ renewForm.documentNumber }})</strong></div>
+            <div><span>Total a Debitar:</span> <strong style="color: #34d399;">${{ getSelectedPlan().priceCOP | number }} COP</strong></div>
+          </div>
+        </div>
+
+        <!-- FORMULARIO DIRECTO DE TARJETA CRÉDITO / DÉBITO -->
+        <div class="client-checkout-box" *ngIf="renewForm.paymentMethod === 'CARD'">
+          <div class="client-card-preview" [ngClass]="getDetectedCardBrand().toLowerCase()">
+            <div class="ccp-top">
+              <span class="ccp-chip"></span>
+              <span class="ccp-brand">{{ getDetectedCardBrand() }}</span>
+            </div>
+            <div class="ccp-num">{{ renewForm.cardNumber || '•••• •••• •••• ••••' }}</div>
+            <div class="ccp-bot">
+              <span>{{ renewForm.cardHolder || 'TITULAR' }}</span>
+              <span>{{ renewForm.cardExpiry || 'MM/AA' }}</span>
+            </div>
+          </div>
+
+          <div class="client-demo-card-row">
+            <span>Autocompletar tarjeta de prueba:</span>
+            <button type="button" (click)="fillClientDemoCard('VISA')">Visa Demo</button>
+            <button type="button" (click)="fillClientDemoCard('MASTERCARD')">Mastercard Demo</button>
+          </div>
+
+          <div class="bio-form-grid">
+            <div class="form-field">
+              <label>Número de Tarjeta *</label>
+              <input type="text" [ngModel]="renewForm.cardNumber" (input)="formatClientCardNumber($event)" placeholder="4532 •••• •••• ••••" maxlength="19" />
+            </div>
+            <div class="form-field">
+              <label>Nombre en la Tarjeta *</label>
+              <input type="text" [(ngModel)]="renewForm.cardHolder" placeholder="NOMBRE DEL TITULAR" />
+            </div>
+            <div class="form-field">
+              <label>Vencimiento (MM/AA) *</label>
+              <input type="text" [ngModel]="renewForm.cardExpiry" (input)="formatClientCardExpiry($event)" placeholder="08/29" maxlength="5" />
+            </div>
+            <div class="form-field">
+              <label>CVV *</label>
+              <input type="password" [(ngModel)]="renewForm.cardCvv" placeholder="•••" maxlength="4" />
+            </div>
+            <div class="form-field">
+              <label>Número de Cuotas *</label>
+              <select [(ngModel)]="renewForm.installments">
+                <option [ngValue]="1">1 cuota (Sin intereses)</option>
+                <option [ngValue]="3">3 cuotas</option>
+                <option [ngValue]="6">6 cuotas</option>
+                <option [ngValue]="12">12 cuotas</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- FORMULARIO DIRECTO NEQUI -->
+        <div class="client-checkout-box" *ngIf="renewForm.paymentMethod === 'NEQUI'">
+          <div class="bio-form-grid" style="margin-top: 0.75rem;">
+            <div class="form-field full-span">
+              <label>Número de Celular Nequi *</label>
+              <input type="text" [(ngModel)]="renewForm.customerPhone" placeholder="300 123 4567" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer between">
+        <button type="button" class="btn-secondary-modal" (click)="pseStep() ? pseStep.set(false) : closeRenewModal()">
+          {{ pseStep() ? 'Atrás' : 'Cancelar' }}
+        </button>
+
+        <button
+          type="button"
+          class="btn-confirm-pay"
+          *ngIf="renewForm.paymentMethod === 'PSE' && !pseStep()"
+          (click)="proceedClientPseBank()">
+          <span class="material-symbols-outlined">account_balance</span>
+          Continuar a Sucursal {{ getSelectedPseBankName() }} (PSE) &rarr;
+        </button>
+
+        <button
+          type="button"
+          class="btn-confirm-pay"
+          *ngIf="renewForm.paymentMethod !== 'PSE' || pseStep()"
+          [disabled]="isProcessingPayment()"
+          (click)="confirmOnlineRenewal()">
+          <span class="material-symbols-outlined" [class.spin]="isProcessingPayment()">
+            {{ isProcessingPayment() ? 'sync' : 'verified_user' }}
+          </span>
+          {{ isProcessingPayment() ? 'Procesando Pago...' : (pseStep() ? 'Autorizar Débito PSE ($' + (getSelectedPlan().priceCOP | number) + ' COP)' : ('Pagar $' + (getSelectedPlan().priceCOP | number) + ' COP y Activar Ahora')) }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>

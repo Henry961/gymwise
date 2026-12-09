@@ -1,0 +1,511 @@
+<div class="maintenance-container">
+  <!-- Header -->
+  <div class="page-header">
+    <div class="header-titles">
+      <div class="title-with-icon">
+        <span class="material-symbols-outlined header-icon text-gradient">build_circle</span>
+        <div>
+          <h2>Mantenimiento & Alertas</h2>
+          <p class="subtitle">Monitoreo técnico de equipos, gestión de averías y control preventivo del gimnasio</p>
+        </div>
+      </div>
+    </div>
+    <button class="btn-primary" (click)="openReportModal()">
+      <span class="material-symbols-outlined">report_problem</span>
+      Reportar Avería
+    </button>
+  </div>
+
+  <!-- KPI Metric Overview Cards -->
+  <div class="kpi-grid">
+    <div class="glass-panel kpi-card kpi-operational">
+      <div class="kpi-icon-wrapper">
+        <span class="material-symbols-outlined">check_circle</span>
+      </div>
+      <div class="kpi-content">
+        <span class="kpi-label">Máquinas Operativas</span>
+        <div class="kpi-value">
+          {{ kpiStats().operational }} <span class="kpi-sub">/ {{ kpiStats().totalMachines }}</span>
+        </div>
+        <span class="kpi-hint">100% disponibles para entrenamiento</span>
+      </div>
+    </div>
+
+    <div class="glass-panel kpi-card kpi-warning">
+      <div class="kpi-icon-wrapper">
+        <span class="material-symbols-outlined">build</span>
+      </div>
+      <div class="kpi-content">
+        <span class="kpi-label">En Mantenimiento</span>
+        <div class="kpi-value">{{ kpiStats().warning }}</div>
+        <span class="kpi-hint">Ajustes o lubricación preventiva</span>
+      </div>
+    </div>
+
+    <div class="glass-panel kpi-card kpi-critical">
+      <div class="kpi-icon-wrapper">
+        <span class="material-symbols-outlined">error</span>
+      </div>
+      <div class="kpi-content">
+        <span class="kpi-label">Fuera de Servicio</span>
+        <div class="kpi-value">{{ kpiStats().critical }}</div>
+        <span class="kpi-hint">Requieren repuestos o atención crítica</span>
+      </div>
+    </div>
+
+    <div class="glass-panel kpi-card kpi-alerts">
+      <div class="kpi-icon-wrapper">
+        <span class="material-symbols-outlined">notification_important</span>
+      </div>
+      <div class="kpi-content">
+        <span class="kpi-label">Alertas Activas</span>
+        <div class="kpi-value">{{ kpiStats().activeAlertsCount }}</div>
+        <span class="kpi-hint">Pendientes de resolución</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Navigation Tabs & Search Toolbar -->
+  <div class="glass-panel toolbar-panel">
+    <div class="nav-tabs">
+      <button 
+        class="tab-btn" 
+        [class.active]="activeTab() === 'active'"
+        (click)="activeTab.set('active')">
+        <span class="material-symbols-outlined">warning</span>
+        Alertas Activas
+        <span class="tab-badge" *ngIf="activeAlerts().length > 0">{{ activeAlerts().length }}</span>
+      </button>
+
+      <button 
+        class="tab-btn" 
+        [class.active]="activeTab() === 'machines'"
+        (click)="activeTab.set('machines')">
+        <span class="material-symbols-outlined">fitness_center</span>
+        Estado de Equipos
+        <span class="tab-badge">{{ machines().length }}</span>
+      </button>
+
+      <button 
+        class="tab-btn" 
+        [class.active]="activeTab() === 'history'"
+        (click)="activeTab.set('history')">
+        <span class="material-symbols-outlined">history</span>
+        Historial Completo
+        <span class="tab-badge">{{ allAlerts().length }}</span>
+      </button>
+    </div>
+
+    <div class="filter-controls">
+      <!-- Search Input -->
+      <div class="search-box">
+        <span class="material-symbols-outlined">search</span>
+        <input 
+          type="text" 
+          placeholder="Buscar por equipo, detalle o estado..." 
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event)"
+        />
+        <button 
+          *ngIf="searchQuery()" 
+          class="clear-search-btn" 
+          (click)="searchQuery.set('')"
+          title="Limpiar búsqueda">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <!-- Priority Filter Chips (shown on Active and History tabs) -->
+      <div class="priority-chips" *ngIf="activeTab() !== 'machines'">
+        <button 
+          class="priority-chip" 
+          [class.active]="priorityFilter() === 'ALL'"
+          (click)="priorityFilter.set('ALL')">
+          Todas
+        </button>
+        <button 
+          class="priority-chip chip-high" 
+          [class.active]="priorityFilter() === 'HIGH'"
+          (click)="priorityFilter.set('HIGH')">
+          <span class="dot"></span> Alta
+        </button>
+        <button 
+          class="priority-chip chip-medium" 
+          [class.active]="priorityFilter() === 'MEDIUM'"
+          (click)="priorityFilter.set('MEDIUM')">
+          <span class="dot"></span> Media
+        </button>
+        <button 
+          class="priority-chip chip-low" 
+          [class.active]="priorityFilter() === 'LOW'"
+          (click)="priorityFilter.set('LOW')">
+          <span class="dot"></span> Baja
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div class="glass-panel loading-state" *ngIf="loading()">
+    <div class="spinner"></div>
+    <p>Cargando información técnica de mantenimiento...</p>
+  </div>
+
+  <!-- Content for Tab 1: Alertas Activas -->
+  <div *ngIf="!loading() && activeTab() === 'active'" class="tab-content">
+    <div class="empty-state glass-panel" *ngIf="filteredActiveAlerts().length === 0">
+      <span class="material-symbols-outlined empty-icon text-success">verified</span>
+      <h3>¡Todo el parque de máquinas está al 100%!</h3>
+      <p>No hay averías ni alertas pendientes registradas en este momento.</p>
+      <button class="btn-secondary" (click)="openReportModal()">
+        <span class="material-symbols-outlined">add</span>
+        Reportar alguna novedad
+      </button>
+    </div>
+
+    <div class="alerts-grid" *ngIf="filteredActiveAlerts().length > 0">
+      <div class="glass-panel alert-card" *ngFor="let alert of filteredActiveAlerts()">
+        <!-- Card Header with Machine Info -->
+        <div class="card-top">
+          <div class="machine-mini-info">
+            <div class="mini-thumbnail" (click)="getMachine(alert.machineId)?.urlImg ? zoomedImageUrl.set(getMachine(alert.machineId)?.urlImg || null) : null">
+              <img *ngIf="getMachine(alert.machineId)?.urlImg" [src]="getMachine(alert.machineId)?.urlImg" alt="Machine">
+              <span *ngIf="!getMachine(alert.machineId)?.urlImg" class="material-symbols-outlined">fitness_center</span>
+            </div>
+            <div>
+              <h4 class="machine-name">{{ getMachine(alert.machineId)?.emName || ('Equipo #' + alert.machineId) }}</h4>
+              <span class="muscle-tag">{{ getMachine(alert.machineId)?.targetMuscle || 'General' }}</span>
+            </div>
+          </div>
+
+          <div class="badges-row">
+            <span class="priority-badge" [ngClass]="getPriorityBadge(alert.priority).class">
+              <span class="material-symbols-outlined">{{ getPriorityBadge(alert.priority).icon }}</span>
+              {{ getPriorityBadge(alert.priority).label }}
+            </span>
+            <span class="status-badge" [ngClass]="getStatusBadge(alert.status).class">
+              {{ getStatusBadge(alert.status).label }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Issue Details Body -->
+        <div class="card-body">
+          <p class="issue-text">{{ alert.issueDescription }}</p>
+        </div>
+
+        <!-- Card Footer -->
+        <div class="card-footer">
+          <div class="reported-info">
+            <span class="material-symbols-outlined date-icon">schedule</span>
+            <span class="reported-date">Reportado: {{ formatDate(alert.reportedAt) }}</span>
+          </div>
+
+          <div class="actions-group">
+            <!-- In Progress Action (Admin / Trainer) -->
+            <button 
+              *ngIf="(isAdmin() || isTrainer()) && alert.status !== 'IN_PROGRESS'" 
+              class="btn-action btn-progress" 
+              (click)="markInProgress(alert)" 
+              title="Marcar como En Revisión">
+              <span class="material-symbols-outlined">engineering</span>
+              En Revisión
+            </button>
+
+            <!-- Resolve Action (Admin / Trainer) -->
+            <button 
+              *ngIf="isAdmin() || isTrainer()" 
+              class="btn-action btn-resolve" 
+              (click)="openResolveModal(alert)" 
+              title="Resolver y dejar máquina operativa">
+              <span class="material-symbols-outlined">check_circle</span>
+              Resolver
+            </button>
+
+            <!-- Delete Action (Admin Only) -->
+            <button 
+              *ngIf="isAdmin()" 
+              class="btn-action btn-delete" 
+              (click)="deleteAlert(alert)" 
+              title="Eliminar reporte">
+              <span class="material-symbols-outlined">delete</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Content for Tab 2: Estado de Equipos (Machines Catalog with Live Status) -->
+  <div *ngIf="!loading() && activeTab() === 'machines'" class="tab-content">
+    <div class="empty-state glass-panel" *ngIf="filteredMachinesList().length === 0">
+      <span class="material-symbols-outlined empty-icon">search_off</span>
+      <h3>No se encontraron máquinas</h3>
+      <p>Intenta con otro término de búsqueda.</p>
+    </div>
+
+    <div class="machines-catalog-grid" *ngIf="filteredMachinesList().length > 0">
+      <div class="glass-panel machine-status-card" *ngFor="let item of filteredMachinesList()">
+        <div class="machine-card-image" (click)="item.machine.urlImg ? zoomedImageUrl.set(item.machine.urlImg) : null">
+          <img *ngIf="item.machine.urlImg" [src]="item.machine.urlImg" [alt]="item.machine.emName">
+          <div *ngIf="!item.machine.urlImg" class="no-img-placeholder">
+            <span class="material-symbols-outlined">fitness_center</span>
+          </div>
+          <span class="operational-badge" [ngClass]="item.badgeClass">
+            <span class="material-symbols-outlined">{{ item.icon }}</span>
+            {{ item.label }}
+          </span>
+        </div>
+
+        <div class="machine-card-info">
+          <div class="title-row">
+            <h4 class="name">{{ item.machine.emName }}</h4>
+            <span class="muscle-pill">{{ item.machine.targetMuscle || 'General' }}</span>
+          </div>
+          <p class="description">{{ item.machine.emDescription }}</p>
+
+          <div class="active-alerts-summary" *ngIf="item.activeAlerts.length > 0">
+            <span class="material-symbols-outlined alert-ico">warning</span>
+            <span>{{ item.activeAlerts.length }} avería(s) activa(s) reportada(s)</span>
+          </div>
+
+          <div class="card-buttons">
+            <button class="btn-report-quick" (click)="openReportModal(item.machine.pkIdMch)">
+              <span class="material-symbols-outlined">report_problem</span>
+              Reportar Falla
+            </button>
+            <a [routerLink]="['/machines']" class="btn-view-machine" title="Ver en módulo de Máquinas">
+              <span class="material-symbols-outlined">open_in_new</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Content for Tab 3: Historial Completo -->
+  <div *ngIf="!loading() && activeTab() === 'history'" class="tab-content">
+    <div class="glass-panel table-container">
+      <div class="empty-state" *ngIf="filteredHistoryAlerts().length === 0">
+        <span class="material-symbols-outlined empty-icon">assignment_late</span>
+        <h3>No hay registros en el historial</h3>
+        <p>No se encontraron registros de mantenimiento con los filtros seleccionados.</p>
+      </div>
+
+      <div class="table-responsive" *ngIf="filteredHistoryAlerts().length > 0">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Máquina</th>
+              <th>Prioridad</th>
+              <th>Estado</th>
+              <th>Descripción del Problema</th>
+              <th>Fecha Reporte</th>
+              <th>Fecha Resolución</th>
+              <th *ngIf="isAdmin() || isTrainer()">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let alert of filteredHistoryAlerts()">
+              <td class="id-cell">#{{ alert.id }}</td>
+              <td class="fw-bold">
+                <div class="machine-cell-flex">
+                  <span class="material-symbols-outlined cell-mch-icon">fitness_center</span>
+                  <span>{{ getMachine(alert.machineId)?.emName || ('Equipo #' + alert.machineId) }}</span>
+                </div>
+              </td>
+              <td>
+                <span class="priority-badge" [ngClass]="getPriorityBadge(alert.priority).class">
+                  <span class="material-symbols-outlined">{{ getPriorityBadge(alert.priority).icon }}</span>
+                  {{ getPriorityBadge(alert.priority).label }}
+                </span>
+              </td>
+              <td>
+                <span class="status-badge" [ngClass]="getStatusBadge(alert.status).class">
+                  {{ getStatusBadge(alert.status).label }}
+                </span>
+              </td>
+              <td class="desc-cell">{{ alert.issueDescription }}</td>
+              <td class="date-cell">{{ formatDate(alert.reportedAt) }}</td>
+              <td class="date-cell">
+                <span *ngIf="alert.resolvedAt" class="text-success">{{ formatDate(alert.resolvedAt) }}</span>
+                <span *ngIf="!alert.resolvedAt" class="text-muted">&mdash;</span>
+              </td>
+              <td *ngIf="isAdmin() || isTrainer()" class="actions-cell">
+                <button 
+                  *ngIf="alert.status !== 'RESOLVED'" 
+                  class="btn-icon-resolve" 
+                  (click)="openResolveModal(alert)"
+                  title="Marcar como Resuelta">
+                  <span class="material-symbols-outlined">check_circle</span>
+                </button>
+                <button 
+                  *ngIf="isAdmin()" 
+                  class="btn-icon-delete" 
+                  (click)="deleteAlert(alert)"
+                  title="Eliminar registro">
+                  <span class="material-symbols-outlined">delete</span>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Reportar Avería / Incidencia -->
+  <div class="modal-backdrop" *ngIf="showReportModal()" (click)="closeReportModal()">
+    <div class="modal-card glass-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <span class="material-symbols-outlined modal-icon text-gradient">report_problem</span>
+          <div>
+            <h3>Reportar Avería o Mantenimiento</h3>
+            <p>Registra cualquier novedad o desperfecto detectado en un equipo</p>
+          </div>
+        </div>
+        <button class="close-modal-btn" (click)="closeReportModal()">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="toast-success" *ngIf="reportSuccessMessage()">
+          <span class="material-symbols-outlined">check_circle</span>
+          <span>{{ reportSuccessMessage() }}</span>
+        </div>
+
+        <div class="toast-error" *ngIf="reportErrorMessage()">
+          <span class="material-symbols-outlined">error</span>
+          <span>{{ reportErrorMessage() }}</span>
+        </div>
+
+        <form [formGroup]="reportForm" (ngSubmit)="submitReport()">
+          <!-- Machine Selection -->
+          <div class="form-group">
+            <label for="machineSelect">Selecciona la Máquina <span class="required">*</span></label>
+            <select id="machineSelect" formControlName="machineId" class="form-select">
+              <option value="" disabled>-- Selecciona un equipo --</option>
+              <option *ngFor="let m of machines()" [value]="m.pkIdMch">
+                {{ m.emName }} ({{ m.targetMuscle || 'General' }})
+              </option>
+            </select>
+            <span class="field-error" *ngIf="reportForm.get('machineId')?.touched && reportForm.get('machineId')?.invalid">
+              Debes seleccionar la máquina afectada.
+            </span>
+          </div>
+
+          <!-- Priority Selection -->
+          <div class="form-group">
+            <label>Nivel de Urgencia / Prioridad <span class="required">*</span></label>
+            <div class="priority-selector">
+              <label class="priority-radio-card" [class.selected]="reportForm.get('priority')?.value === 'LOW'">
+                <input type="radio" formControlName="priority" value="LOW">
+                <span class="material-symbols-outlined p-ico text-info">info</span>
+                <div class="p-text">
+                  <strong>Baja</strong>
+                  <small>Detalle estético, lubricación</small>
+                </div>
+              </label>
+
+              <label class="priority-radio-card" [class.selected]="reportForm.get('priority')?.value === 'MEDIUM'">
+                <input type="radio" formControlName="priority" value="MEDIUM">
+                <span class="material-symbols-outlined p-ico text-warning">warning</span>
+                <div class="p-text">
+                  <strong>Media</strong>
+                  <small>Desajuste, ruido, desgaste</small>
+                </div>
+              </label>
+
+              <label class="priority-radio-card" [class.selected]="reportForm.get('priority')?.value === 'HIGH'">
+                <input type="radio" formControlName="priority" value="HIGH">
+                <span class="material-symbols-outlined p-ico text-danger">error</span>
+                <div class="p-text">
+                  <strong>Alta</strong>
+                  <small>Cable roto, traba, riesgo</small>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Description -->
+          <div class="form-group">
+            <label for="issueDescription">Descripción detallada del problema <span class="required">*</span></label>
+            <textarea 
+              id="issueDescription" 
+              formControlName="issueDescription" 
+              rows="4" 
+              class="form-textarea"
+              placeholder="Ej: Se siente flojo el cable tensor de la polea y emite chirrido al jalar peso...">
+            </textarea>
+            <span class="field-error" *ngIf="reportForm.get('issueDescription')?.touched && reportForm.get('issueDescription')?.invalid">
+              Ingresa al menos 5 caracteres detallando el problema.
+            </span>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn-cancel" (click)="closeReportModal()" [disabled]="submittingReport()">
+              Cancelar
+            </button>
+            <button type="submit" class="btn-primary" [disabled]="reportForm.invalid || submittingReport()">
+              <span class="material-symbols-outlined" *ngIf="!submittingReport()">send</span>
+              <span class="spinner-small" *ngIf="submittingReport()"></span>
+              {{ submittingReport() ? 'Registrando...' : 'Enviar Reporte' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Resolver Alerta -->
+  <div class="modal-backdrop" *ngIf="showResolveModal()" (click)="closeResolveModal()">
+    <div class="modal-card modal-sm glass-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <span class="material-symbols-outlined modal-icon text-success">check_circle</span>
+          <div>
+            <h3>Confirmar Resolución</h3>
+            <p>Dar por solucionada la alerta y restaurar el equipo</p>
+          </div>
+        </div>
+        <button class="close-modal-btn" (click)="closeResolveModal()">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div class="modal-body" *ngIf="selectedAlertForResolve() as alert">
+        <div class="resolve-summary-box">
+          <p><strong>Equipo:</strong> {{ getMachine(alert.machineId)?.emName }}</p>
+          <p><strong>Problema:</strong> {{ alert.issueDescription }}</p>
+          <p><strong>Prioridad:</strong> {{ alert.priority }}</p>
+        </div>
+        <p class="resolve-prompt">¿Deseas marcar esta incidencia como <strong>RESUELTA</strong>? La máquina volverá a quedar marcada como <strong>Operativa</strong> en el sistema.</p>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel" (click)="closeResolveModal()" [disabled]="submittingResolve()">
+            Cancelar
+          </button>
+          <button type="button" class="btn-success" (click)="confirmResolve()" [disabled]="submittingResolve()">
+            <span class="material-symbols-outlined" *ngIf="!submittingResolve()">done_all</span>
+            <span class="spinner-small" *ngIf="submittingResolve()"></span>
+            {{ submittingResolve() ? 'Actualizando...' : 'Confirmar y Resolver' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Image Lightbox Modal -->
+  <div class="image-modal-backdrop" *ngIf="zoomedImageUrl()" (click)="zoomedImageUrl.set(null)">
+    <div class="image-modal-content">
+      <img [src]="zoomedImageUrl()" alt="Detalle Máquina" class="zoomed-img">
+      <button class="close-lightbox-btn" (click)="zoomedImageUrl.set(null)">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+  </div>
+</div>
+

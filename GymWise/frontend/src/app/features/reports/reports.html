@@ -1,0 +1,794 @@
+<div class="reports-container">
+  
+  <!-- Printable Document Header (Appears in Print / PDF export) -->
+  <div class="print-header">
+    <div class="print-brand">
+      <h2>GymWise</h2>
+      <span class="print-tagline">Sistema Integral de Gestión y Control Deportivo</span>
+    </div>
+    <div class="print-meta">
+      <div class="meta-row"><strong>Documento:</strong> {{ getCategoryTitle() }}</div>
+      <div class="meta-row"><strong>Periodo:</strong> {{ getPeriodLabel() }}</div>
+      <div class="meta-row"><strong>Generado:</strong> {{ generationDate | date:'dd/MM/yyyy HH:mm' }}</div>
+    </div>
+  </div>
+
+  <!-- Screen Header -->
+  <div class="reports-header no-print">
+    <div>
+      <h1 class="page-title">Centro de Reportes Ejecutivos</h1>
+      <p class="page-subtitle">Resumen financiero, control de renovaciones y seguimiento de clases</p>
+    </div>
+
+    <!-- Export Action Buttons -->
+    <div class="header-actions">
+      <button class="btn-export pdf" (click)="exportPDF()" title="Imprimir o guardar en PDF">
+        <span class="material-symbols-outlined">picture_as_pdf</span>
+        Exportar PDF
+      </button>
+      <button class="btn-export csv" (click)="exportExcel()" title="Descargar libro de cálculo Microsoft Excel (.xlsx)">
+        <span class="material-symbols-outlined">table_view</span>
+        Exportar Excel (.xlsx)
+      </button>
+    </div>
+  </div>
+
+  <!-- Control Panel: Category + Period Filters (Hidden on Print) -->
+  <div class="control-panel glass-panel no-print">
+    
+    <!-- Category Tabs -->
+    <div class="category-tabs">
+      <button 
+        class="tab-btn" 
+        [class.active]="activeCategory() === 'FINANCIAL'"
+        (click)="setCategory('FINANCIAL')">
+        <span class="material-symbols-outlined">payments</span>
+        Ingresos y Finanzas
+      </button>
+
+      <button 
+        class="tab-btn" 
+        [class.active]="activeCategory() === 'MEMBERSHIPS'"
+        (click)="setCategory('MEMBERSHIPS')">
+        <span class="material-symbols-outlined">badge</span>
+        Membresías y Vencimientos
+      </button>
+
+      <button 
+        class="tab-btn" 
+        [class.active]="activeCategory() === 'CLASSES'"
+        (click)="setCategory('CLASSES')">
+        <span class="material-symbols-outlined">event_available</span>
+        Asistencia a Clases
+      </button>
+
+      <button 
+        class="tab-btn" 
+        [class.active]="activeCategory() === 'VIP_TRAINERS'"
+        (click)="setCategory('VIP_TRAINERS')">
+        <span class="material-symbols-outlined">workspace_premium</span>
+        Entrenadores VIP
+      </button>
+    </div>
+
+    <!-- Period Filter Bar -->
+    <div class="filter-controls-row">
+      <div class="period-pills">
+        <span class="filter-label">Periodo:</span>
+        <button 
+          class="pill-btn" 
+          [class.active]="selectedPeriod() === 'TODAY'"
+          (click)="setPeriod('TODAY')">
+          Hoy
+        </button>
+        <button 
+          class="pill-btn" 
+          [class.active]="selectedPeriod() === 'THIS_WEEK'"
+          (click)="setPeriod('THIS_WEEK')">
+          Esta Semana
+        </button>
+        <button 
+          class="pill-btn" 
+          [class.active]="selectedPeriod() === 'THIS_MONTH'"
+          (click)="setPeriod('THIS_MONTH')">
+          Este Mes
+        </button>
+        <button 
+          class="pill-btn" 
+          [class.active]="selectedPeriod() === 'LAST_MONTH'"
+          (click)="setPeriod('LAST_MONTH')">
+          Mes Anterior
+        </button>
+        <button 
+          class="pill-btn" 
+          [class.active]="selectedPeriod() === 'CUSTOM'"
+          (click)="setPeriod('CUSTOM')">
+          Personalizado
+        </button>
+      </div>
+
+      <!-- Custom Date Pickers (Shown if CUSTOM is chosen) -->
+      <div class="custom-dates-group" *ngIf="selectedPeriod() === 'CUSTOM'">
+        <div class="date-input-wrap">
+          <label>Desde:</label>
+          <input 
+            type="date" 
+            [ngModel]="customStartDate()" 
+            (ngModelChange)="customStartDate.set($event); applyCustomDates()" 
+            class="filter-date-input">
+        </div>
+        <div class="date-input-wrap">
+          <label>Hasta:</label>
+          <input 
+            type="date" 
+            [ngModel]="customEndDate()" 
+            (ngModelChange)="customEndDate.set($event); applyCustomDates()" 
+            class="filter-date-input">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div class="loading-state glass-panel no-print" *ngIf="loading()">
+    <span class="material-symbols-outlined spin">progress_activity</span>
+    <p>Generando reporte y calculando métricas consolidadas...</p>
+  </div>
+
+  <!-- Error Banner -->
+  <div class="error-banner glass-panel no-print" *ngIf="errorMessage()">
+    <span class="material-symbols-outlined">error</span>
+    <span>{{ errorMessage() }}</span>
+  </div>
+
+  <!-- Main Content (KPIs and Data Table) -->
+  <div class="report-content" *ngIf="!loading()">
+
+    <!-- ======================================================== -->
+    <!-- SECTION 1: DYNAMIC EXECUTIVE KPI CARDS -->
+    <!-- ======================================================== -->
+
+    <!-- FINANCIAL KPIS -->
+    <div class="kpi-grid" *ngIf="activeCategory() === 'FINANCIAL'">
+      <div class="kpi-card glass-panel emerald-glow">
+        <div class="kpi-icon-box emerald">
+          <span class="material-symbols-outlined">paid</span>
+        </div>
+        <div class="kpi-info">
+          <span class="kpi-label">Total Recaudado</span>
+          <strong class="kpi-value text-emerald">
+            $ {{ (financialData()?.totalRevenue || 0) | number:'1.0-0' }} COP
+          </strong>
+          <span class="kpi-hint">{{ financialData()?.approvedTransactions || 0 }} pagos confirmados</span>
+        </div>
+      </div>
+
+      <div class="kpi-card glass-panel indigo-glow">
+        <div class="kpi-icon-box indigo">
+          <span class="material-symbols-outlined">receipt_long</span>
+        </div>
+        <div class="kpi-info">
+          <span class="kpi-label">Transacciones Totales</span>
+          <strong class="kpi-value text-indigo">{{ financialData()?.totalTransactions || 0 }}</strong>
+          <span class="kpi-hint">Volumen total registrado</span>
+        </div>
+      </div>
+
+      <div class="kpi-card glass-panel cyan-glow">
+        <div class="kpi-icon-box cyan">
+          <span class="material-symbols-outlined">price_check</span>
+        </div>
+        <div class="kpi-info">
+          <span class="kpi-label">Ticket Promedio</span>
+          <strong class="kpi-value text-cyan">
+            $ {{ (financialData()?.averageTicket || 0) | number:'1.0-0' }} COP
+          </strong>
+          <span class="kpi-hint">Ingreso medio por suscripción</span>
+        </div>
+      </div>
+
+      <div class="kpi-card glass-panel amber-glow">
+        <div class="kpi-icon-box amber">
+          <span class="material-symbols-outlined">pending_actions</span>
+        </div>
+        <div class="kpi-info">
+          <span class="kpi-label">Pendiente por Cobrar</span>
+          <strong class="kpi-value text-amber">
+            $ {{ (financialData()?.pendingAmount || 0) | number:'1.0-0' }} COP
+          </strong>
+          <span class="kpi-hint">{{ financialData()?.pendingTransactions || 0 }} transacciones en trámite</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- MEMBERSHIP KPIS -->
+    <div class="kpi-grid" *ngIf="activeCategory() === 'MEMBERSHIPS'">
+      <div class="kpi-card glass-panel indigo-glow">
+        <div class="kpi-icon-box indigo">
+          <span class="material-symbols-outlined">groups</span>
+        </div>
+        <div class="kpi-info">
+          <span class="kpi-label">Socios Evaluados</span>
+          <strong class="kpi-value text-indigo">{{ membershipData()?.totalEvaluated || 0 }}</strong>
+          <span class="kpi-hint">Población total con membresía</span>
+        </div>
+      </div>
+
+      <div class="kpi-card glass-panel emerald-glow">
+        <div class="kpi-icon-box emerald">
+          <span class="material-symbols-outlined">verified_user</span>
+        </div>
+        <div class="kpi-info">
+          <span class="kpi-label">Membresías Activas</span>
+          <strong class="kpi-value text-emerald">{{ membershipData()?.activeCount || 0 }}</strong>
+          <span class="kpi-hint">Al día con acceso vigente</span>
+        </div>
+      </div>
+
+      <div class="kpi-card glass-panel amber-glow">
+        <div class="kpi-icon-box amber">
+          <span class="material-symbols-outlined">notification_important</span>
+        </div>
+        <div class="kpi-info">
+          <span class="kpi-label">Próximas a Vencer (&le; 7 días)</span>
+          <strong class="kpi-value text-amber">{{ membershipData()?.expiringSoonCount || 0 }}</strong>
+          <span class="kpi-hint">Oportunidad de renovación y fidelización</span>
+        </div>
+      </div>
+
+      <div class="kpi-card glass-panel rose-glow">
+        <div class="kpi-icon-box rose">
+          <span class="material-symbols-outlined">cancel</span>
+        </div>
+        <div class="kpi-info">
+          <span class="kpi-label">Membresías Vencidas</span>
+          <strong class="kpi-value text-rose">{{ membershipData()?.expiredCount || 0 }}</strong>
+          <span class="kpi-hint">Requieren cobro o reactivación</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- CLASSES KPIS -->
+    <div class="kpi-grid" *ngIf="activeCategory() === 'CLASSES'">
+      <div class="kpi-card glass-panel indigo-glow">
+        <div class="kpi-icon-box indigo">
+          <span class="material-symbols-outlined">calendar_month</span>
+        </div>
+        <div class="kpi-info">
+          <span class="kpi-label">Sesiones Programadas</span>
+          <strong class="kpi-value text-indigo">{{ classData()?.totalSessions || 0 }}</strong>
+          <span class="kpi-hint">Clases en el rango de fechas</span>
+        </div>
+      </div>
+
+      <div class="kpi-card glass-panel emerald-glow">
+        <div class="kpi-icon-box emerald">
+          <span class="material-symbols-outlined">how_to_reg</span>
+        </div>
+        <div class="kpi-info">
+          <span class="kpi-label">Asistencias Efectivas</span>
+          <strong class="kpi-value text-emerald">{{ classData()?.totalAttendances || 0 }}</strong>
+          <span class="kpi-hint">Socios marcados como presentes</span>
+        </div>
+      </div>
+
+      <div class="kpi-card glass-panel cyan-glow">
+        <div class="kpi-icon-box cyan">
+          <span class="material-symbols-outlined">speed</span>
+        </div>
+        <div class="kpi-info">
+          <span class="kpi-label">Ocupación Promedio</span>
+          <strong class="kpi-value text-cyan">{{ classData()?.averageOccupancyPercent || 0 }}%</strong>
+          <span class="kpi-hint">Tasa de uso de capacidad instalada</span>
+        </div>
+      </div>
+
+      <div class="kpi-card glass-panel rose-glow">
+        <div class="kpi-icon-box rose">
+          <span class="material-symbols-outlined">person_off</span>
+        </div>
+        <div class="kpi-info">
+          <span class="kpi-label">Inasistencias Registradas</span>
+          <strong class="kpi-value text-rose">{{ classData()?.totalAbsences || 0 }}</strong>
+          <span class="kpi-hint">Inscritos que no asistieron</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIP TRAINERS KPIS -->
+    <div class="kpi-grid" *ngIf="activeCategory() === 'VIP_TRAINERS'">
+      <div class="kpi-card glass-panel amber-glow">
+        <div class="kpi-icon-box amber">
+          <span class="material-symbols-outlined">workspace_premium</span>
+        </div>
+        <div class="kpi-info">
+          <span class="kpi-label">Entrenador Más Solicitado</span>
+          <strong class="kpi-value text-amber" style="font-size: 1.25rem;">
+            {{ vipTrainerData()?.topTrainerName || 'Sin datos' }}
+          </strong>
+          <span class="kpi-hint">{{ vipTrainerData()?.topTrainerHours || 0 }} horas 1-a-1 dedicadas</span>
+        </div>
+      </div>
+
+      <div class="kpi-card glass-panel indigo-glow">
+        <div class="kpi-icon-box indigo">
+          <span class="material-symbols-outlined">assignment_ind</span>
+        </div>
+        <div class="kpi-info">
+          <span class="kpi-label">Socios VIP Asignados</span>
+          <strong class="kpi-value text-indigo">{{ vipTrainerData()?.totalVipMembersWithTrainer || 0 }}</strong>
+          <span class="kpi-hint">Membresías VIP / Personalizadas</span>
+        </div>
+      </div>
+
+      <div class="kpi-card glass-panel emerald-glow">
+        <div class="kpi-icon-box emerald">
+          <span class="material-symbols-outlined">schedule</span>
+        </div>
+        <div class="kpi-info">
+          <span class="kpi-label">Horas 1 a 1 Realizadas</span>
+          <strong class="kpi-value text-emerald">{{ vipTrainerData()?.totalDedicatedHours || 0 }} hrs</strong>
+          <span class="kpi-hint">{{ vipTrainerData()?.totalCompletedSessions || 0 }} sesiones de 1h cumplidas</span>
+        </div>
+      </div>
+
+      <div class="kpi-card glass-panel cyan-glow">
+        <div class="kpi-icon-box cyan">
+          <span class="material-symbols-outlined">verified</span>
+        </div>
+        <div class="kpi-info">
+          <span class="kpi-label">Tasa de Cobertura VIP</span>
+          <strong class="kpi-value text-cyan">{{ vipTrainerData()?.assignmentCoverageRate || 0 }}%</strong>
+          <span class="kpi-hint">{{ vipTrainerData()?.totalScheduledSessions || 0 }} citas de 1h agendadas</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- SECTION 2: DETAILED DATA TABLE -->
+    <!-- ======================================================== -->
+    <div class="table-card glass-panel">
+      
+      <!-- Table Filter Bar (Hidden on print) -->
+      <div class="table-header-bar no-print">
+        <div class="table-title-group">
+          <h3>Detalle de Registros Consolidados</h3>
+          <span class="row-count-badge" *ngIf="activeCategory() === 'FINANCIAL'">{{ filteredFinancialItems().length }} registros</span>
+          <span class="row-count-badge" *ngIf="activeCategory() === 'MEMBERSHIPS'">{{ filteredMembershipItems().length }} socios</span>
+          <span class="row-count-badge" *ngIf="activeCategory() === 'CLASSES'">{{ filteredClassItems().length }} clases</span>
+          <span class="row-count-badge" *ngIf="activeCategory() === 'VIP_TRAINERS' && activeVipSubView() === 'RANKING'">{{ filteredVipTrainers().length }} entrenadores</span>
+          <span class="row-count-badge" *ngIf="activeCategory() === 'VIP_TRAINERS' && activeVipSubView() === 'SESSIONS'">{{ filteredVipSessions().length }} sesiones (1h)</span>
+        </div>
+
+        <!-- VIP Sub-view Toggle & Schedule Button -->
+        <div class="vip-header-controls" *ngIf="activeCategory() === 'VIP_TRAINERS'">
+          <div class="sub-view-pills">
+            <button 
+              type="button" 
+              class="sub-pill" 
+              [class.active]="activeVipSubView() === 'RANKING'"
+              (click)="setVipSubView('RANKING')">
+              <span class="material-symbols-outlined">leaderboard</span>
+              Ranking Demanda
+            </button>
+            <button 
+              type="button" 
+              class="sub-pill" 
+              [class.active]="activeVipSubView() === 'SESSIONS'"
+              (click)="setVipSubView('SESSIONS')">
+              <span class="material-symbols-outlined">calendar_today</span>
+              Agenda Sesiones 1h
+            </button>
+          </div>
+
+          <button type="button" class="btn-schedule-action" (click)="openScheduleModal()">
+            <span class="material-symbols-outlined">add_circle</span>
+            Agendar Sesión VIP (1h)
+          </button>
+        </div>
+
+        <div class="table-search-box">
+          <span class="material-symbols-outlined">search</span>
+          <input 
+            type="text" 
+            [ngModel]="searchQuery()" 
+            (ngModelChange)="searchQuery.set($event)" 
+            placeholder="Filtrar por nombre, correo, referencia...">
+          <button 
+            type="button" 
+            class="clear-btn" 
+            *ngIf="searchQuery()" 
+            (click)="searchQuery.set('')">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- TABLE: FINANCIAL -->
+      <div class="table-responsive" *ngIf="activeCategory() === 'FINANCIAL'">
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Referencia</th>
+              <th>Socio</th>
+              <th>Concepto</th>
+              <th>Método</th>
+              <th>Monto</th>
+              <th>Estado</th>
+              <th>Fecha y Hora</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="filteredFinancialItems().length === 0">
+              <td colspan="8" class="empty-cell">No se encontraron transacciones financieras para este periodo.</td>
+            </tr>
+            <tr *ngFor="let item of filteredFinancialItems()">
+              <td class="id-cell">#{{ item.id }}</td>
+              <td><span class="ref-badge">{{ item.reference }}</span></td>
+              <td>
+                <div class="user-inline">
+                  <strong>{{ item.customerName }}</strong>
+                  <span class="sub-text">{{ item.customerEmail }}</span>
+                </div>
+              </td>
+              <td>{{ item.concept }}</td>
+              <td>
+                <span class="method-pill" [class.cash]="item.paymentMethod === 'EFECTIVO'">
+                  <span class="material-symbols-outlined">
+                    {{ item.paymentMethod === 'EFECTIVO' ? 'payments' : 'credit_card' }}
+                  </span>
+                  {{ item.paymentMethod }}
+                </span>
+              </td>
+              <td class="amount-cell">
+                <strong>$ {{ item.amount | number:'1.0-0' }}</strong>
+                <span class="currency">{{ item.currency }}</span>
+              </td>
+              <td>
+                <span class="status-badge" [ngClass]="item.status?.toLowerCase()">
+                  {{ item.status }}
+                </span>
+              </td>
+              <td class="date-cell">{{ item.date | date:'dd/MM/yyyy HH:mm' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- TABLE: MEMBERSHIPS -->
+      <div class="table-responsive" *ngIf="activeCategory() === 'MEMBERSHIPS'">
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Socio</th>
+              <th>Contacto</th>
+              <th>Documento</th>
+              <th>Membresía</th>
+              <th>Fecha Vencimiento</th>
+              <th>Días Restantes</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="filteredMembershipItems().length === 0">
+              <td colspan="8" class="empty-cell">No se encontraron socios para los filtros seleccionados.</td>
+            </tr>
+            <tr *ngFor="let m of filteredMembershipItems()">
+              <td class="id-cell">#{{ m.id || m.userId }}</td>
+              <td>
+                <div class="user-inline">
+                  <strong>{{ m.memberName }}</strong>
+                  <span class="sub-text">{{ m.email }}</span>
+                </div>
+              </td>
+              <td>{{ m.phoneNumber || 'Sin teléfono' }}</td>
+              <td>{{ m.document || 'N/A' }}</td>
+              <td>
+                <span class="plan-pill">{{ m.membershipName }}</span>
+              </td>
+              <td class="date-cell">{{ m.expirationDate ? (m.expirationDate | date:'dd/MM/yyyy') : 'Indefinida' }}</td>
+              <td>
+                <span class="days-pill" [class.warning]="m.daysRemaining <= 7 && m.daysRemaining >= 0" [class.danger]="m.daysRemaining < 0">
+                  {{ m.daysRemaining >= 0 ? m.daysRemaining + ' días' : 'Venció hace ' + (-m.daysRemaining) + ' d' }}
+                </span>
+              </td>
+              <td>
+                <span class="status-badge" [ngClass]="m.status?.toLowerCase()">
+                  {{ m.status === 'AL_DIA' ? 'Al Día' : (m.status === 'POR_VENCER' ? 'Por Vencer' : (m.status === 'VENCIDO' ? 'Vencido' : 'Sin Plan')) }}
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- TABLE: CLASSES -->
+      <div class="table-responsive" *ngIf="activeCategory() === 'CLASSES'">
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Disciplina</th>
+              <th>Instructor</th>
+              <th>Fecha y Horario</th>
+              <th>Sala</th>
+              <th>Aforo</th>
+              <th>Inscritos</th>
+              <th>Asistentes</th>
+              <th>Ausentes</th>
+              <th>% Ocupación</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="filteredClassItems().length === 0">
+              <td colspan="10" class="empty-cell">No se encontraron clases programadas en este periodo.</td>
+            </tr>
+            <tr *ngFor="let c of filteredClassItems()">
+              <td class="id-cell">#{{ c.scheduleId }}</td>
+              <td><strong>{{ c.className }}</strong></td>
+              <td>{{ c.instructorName }}</td>
+              <td class="date-cell">
+                <div>{{ c.startTime | date:'dd/MM/yyyy' }}</div>
+                <span class="sub-text">{{ c.startTime | date:'HH:mm' }} - {{ c.endTime | date:'HH:mm' }}</span>
+              </td>
+              <td>{{ c.room }}</td>
+              <td>{{ c.maxCapacity }} cupos</td>
+              <td><strong>{{ c.enrolledCount }}</strong></td>
+              <td>
+                <span class="stat-pill present">
+                  <span class="material-symbols-outlined">check</span>
+                  {{ c.attendedCount }}
+                </span>
+              </td>
+              <td>
+                <span class="stat-pill absent">
+                  <span class="material-symbols-outlined">close</span>
+                  {{ c.absentCount }}
+                </span>
+              </td>
+              <td>
+                <div class="occupancy-cell">
+                  <div class="occupancy-bar-track">
+                    <div 
+                      class="occupancy-bar-fill" 
+                      [style.width.%]="c.occupancyRate > 100 ? 100 : c.occupancyRate"
+                      [class.high]="c.occupancyRate >= 80"
+                      [class.medium]="c.occupancyRate >= 50 && c.occupancyRate < 80"
+                      [class.low]="c.occupancyRate < 50">
+                    </div>
+                  </div>
+                  <span class="occupancy-num">{{ c.occupancyRate }}%</span>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- TABLE: VIP TRAINERS RANKING -->
+      <div class="table-responsive" *ngIf="activeCategory() === 'VIP_TRAINERS' && activeVipSubView() === 'RANKING'">
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th style="width: 70px; text-align: center;">Rank</th>
+              <th>Entrenador Dedicado</th>
+              <th>Contacto</th>
+              <th style="text-align: center;">Socios VIP</th>
+              <th style="text-align: center;">Sesiones (1h)</th>
+              <th style="text-align: center;">Total Horas</th>
+              <th style="width: 140px; text-align: center;">% Cuota Demanda</th>
+              <th style="text-align: center;">Carga Actual</th>
+              <th>Socios VIP Atendidos</th>
+              <th style="text-align: center; width: 130px;">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="filteredVipTrainers().length === 0">
+              <td colspan="10" class="empty-cell">No se encontraron entrenadores para este periodo.</td>
+            </tr>
+            <tr *ngFor="let t of filteredVipTrainers(); let idx = index">
+              <td class="text-center">
+                <span class="rank-badge" [ngClass]="idx === 0 ? 'gold' : idx === 1 ? 'silver' : idx === 2 ? 'bronze' : ''">
+                  <span class="material-symbols-outlined rank-icon" *ngIf="idx === 0">emoji_events</span>
+                  #{{ idx + 1 }}
+                </span>
+              </td>
+              <td>
+                <div class="user-inline">
+                  <div class="trainer-avatar">
+                    <img *ngIf="t.photoUrl" [src]="t.photoUrl" alt="Foto">
+                    <span *ngIf="!t.photoUrl" class="avatar-letter">{{ t.trainerName?.charAt(0) || 'E' }}</span>
+                  </div>
+                  <div>
+                    <strong>{{ t.trainerName }}</strong>
+                    <span class="sub-text">{{ t.email }}</span>
+                  </div>
+                </div>
+              </td>
+              <td>{{ t.phoneNumber || 'Sin teléfono' }}</td>
+              <td class="text-center">
+                <strong class="number-highlight text-indigo">{{ t.assignedVipMembersCount }}</strong>
+              </td>
+              <td class="text-center">
+                <span class="sessions-count">{{ t.completedSessionsCount }} <span class="sub-text">cumplidas</span></span>
+              </td>
+              <td class="text-center">
+                <strong class="hours-badge">{{ t.totalHoursDedicated }} hrs</strong>
+              </td>
+              <td>
+                <div class="occupancy-cell">
+                  <div class="occupancy-bar-track">
+                    <div 
+                      class="occupancy-bar-fill" 
+                      [style.width.%]="t.demandSharePercent > 100 ? 100 : t.demandSharePercent"
+                      [class.high]="t.demandSharePercent >= 40"
+                      [class.medium]="t.demandSharePercent >= 20 && t.demandSharePercent < 40"
+                      [class.low]="t.demandSharePercent < 20">
+                    </div>
+                  </div>
+                  <span class="occupancy-num">{{ t.demandSharePercent }}%</span>
+                </div>
+              </td>
+              <td class="text-center">
+                <span class="status-badge" [ngClass]="t.workloadStatus === 'ALTA_DEMANDA' ? 'declined' : t.workloadStatus === 'MODERADA' ? 'pending' : 'approved'">
+                  {{ t.workloadStatus === 'ALTA_DEMANDA' ? 'Alta Demanda' : t.workloadStatus === 'MODERADA' ? 'Moderada' : 'Disponible' }}
+                </span>
+              </td>
+              <td>
+                <div class="members-chips" *ngIf="t.assignedMemberNames && t.assignedMemberNames.length > 0">
+                  <span class="chip-member" *ngFor="let m of t.assignedMemberNames">{{ m }}</span>
+                </div>
+                <span class="sub-text italic" *ngIf="!t.assignedMemberNames || t.assignedMemberNames.length === 0">Sin socios asignados</span>
+              </td>
+              <td class="text-center">
+                <button type="button" class="btn-table-action" (click)="openScheduleModal(t.trainerId)" title="Agendar sesión 1h con este entrenador">
+                  <span class="material-symbols-outlined">more_time</span>
+                  Cita 1h
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- TABLE: VIP SESSIONS AGENDA -->
+      <div class="table-responsive" *ngIf="activeCategory() === 'VIP_TRAINERS' && activeVipSubView() === 'SESSIONS'">
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Fecha</th>
+              <th>Horario (1h fija)</th>
+              <th>Socio VIP / Personalizado</th>
+              <th>Membresía</th>
+              <th>Entrenador Dedicado</th>
+              <th>Estado</th>
+              <th>Notas / Objetivo</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="filteredVipSessions().length === 0">
+              <td colspan="8" class="empty-cell">No se encontraron sesiones de entrenamiento VIP registradas en este periodo.</td>
+            </tr>
+            <tr *ngFor="let s of filteredVipSessions()">
+              <td class="id-cell">#{{ s.sessionId }}</td>
+              <td class="date-cell">{{ s.sessionDate | date:'dd/MM/yyyy' }}</td>
+              <td>
+                <span class="time-slot-badge">
+                  <span class="material-symbols-outlined">schedule</span>
+                  {{ s.startTime | slice:0:5 }} - {{ s.endTime | slice:0:5 }} (1h)
+                </span>
+              </td>
+              <td>
+                <div class="user-inline">
+                  <strong>{{ s.memberName }}</strong>
+                  <span class="sub-text">{{ s.memberEmail }}</span>
+                </div>
+              </td>
+              <td>
+                <span class="plan-pill">{{ s.membershipName }}</span>
+              </td>
+              <td>
+                <strong>{{ s.trainerName }}</strong>
+              </td>
+              <td>
+                <span class="status-badge" [ngClass]="s.status === 'COMPLETED' ? 'approved' : s.status === 'SCHEDULED' ? 'pending' : 'declined'">
+                  {{ s.status === 'COMPLETED' ? 'Realizada' : s.status === 'SCHEDULED' ? 'Agendada' : 'Cancelada' }}
+                </span>
+              </td>
+              <td>{{ s.notes }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- MODAL: AGENDAR SESION VIP (1 HORA) -->
+  <div class="vip-modal-backdrop" *ngIf="showScheduleModal()" (click)="closeScheduleModal()">
+    <div class="vip-modal-content glass-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="header-icon-box">
+          <span class="material-symbols-outlined">workspace_premium</span>
+        </div>
+        <div>
+          <h3>Agendar Sesión VIP con Entrenador Dedicado</h3>
+          <p class="modal-subtitle">Duración personalizada garantizada: 1 hora de entrenamiento individual</p>
+        </div>
+        <button type="button" class="btn-close-modal" (click)="closeScheduleModal()">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div class="modal-alerts">
+        <div class="alert-box success" *ngIf="scheduleMsg()">
+          <span class="material-symbols-outlined">check_circle</span>
+          <span>{{ scheduleMsg() }}</span>
+        </div>
+        <div class="alert-box error" *ngIf="scheduleErr()">
+          <span class="material-symbols-outlined">error</span>
+          <span>{{ scheduleErr() }}</span>
+        </div>
+      </div>
+
+      <form (submit)="saveVipSession(); $event.preventDefault()" class="vip-modal-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Socio VIP / Personalizado <span class="req">*</span></label>
+            <select [(ngModel)]="scheduleForm.userId" name="userId" required class="modal-input">
+              <option [ngValue]="0" disabled>Selecciona el cliente...</option>
+              <option *ngFor="let c of vipClientsList()" [ngValue]="c.userId">
+                {{ c.memberName }} ({{ c.membershipName }})
+              </option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Entrenador Dedicado <span class="req">*</span></label>
+            <select [(ngModel)]="scheduleForm.trainerId" name="trainerId" required class="modal-input">
+              <option [ngValue]="0" disabled>Selecciona el entrenador...</option>
+              <option *ngFor="let t of trainersList()" [ngValue]="t.idUser">
+                {{ t.nameUser }} {{ t.lastName }}
+              </option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Fecha de la Cita <span class="req">*</span></label>
+            <input type="date" [(ngModel)]="scheduleForm.sessionDate" name="sessionDate" required class="modal-input">
+          </div>
+
+          <div class="form-group">
+            <label>Hora de Inicio <span class="req">*</span></label>
+            <input type="time" [(ngModel)]="scheduleForm.startTime" name="startTime" required class="modal-input">
+            <span class="input-hint">Duración: 1 hora exacta (calculada automáticamente)</span>
+          </div>
+        </div>
+
+        <div class="form-group full-width">
+          <label>Objetivo / Rutina de la Sesión</label>
+          <textarea 
+            [(ngModel)]="scheduleForm.notes" 
+            name="notes" 
+            rows="3" 
+            placeholder="Ej. Evaluación inicial de fuerza, hipertrofia tren superior, biomecánica..."
+            class="modal-input textarea"></textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-cancel" (click)="closeScheduleModal()">Cancelar</button>
+          <button type="submit" class="btn-confirm-vip" [disabled]="scheduleSubmitting()">
+            <span class="material-symbols-outlined spin" *ngIf="scheduleSubmitting()">progress_activity</span>
+            <span class="material-symbols-outlined" *ngIf="!scheduleSubmitting()">event_available</span>
+            {{ scheduleSubmitting() ? 'Guardando Cita...' : 'Confirmar Sesión de 1 Hora' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

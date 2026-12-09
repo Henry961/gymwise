@@ -1,0 +1,388 @@
+/* You can add global styles to this file, and also import other style files */
+:root {
+  /* Colors */
+  --bg-main: #0B0F19; /* Deep dark blue background */
+  --bg-surface: #111827; /* Slightly lighter for cards/surfaces */
+  --bg-surface-hover: #1F2937;
+  --bg-surface-glass: rgba(17, 24, 39, 0.7);
+
+  --accent-primary: #6366F1; /* Indigo */
+  --accent-primary-hover: #4F46E5;
+  --accent-secondary: #EC4899; /* Pink */
+  --accent-success: #10B981; /* Emerald */
+  --accent-warning: #F59E0B; /* Amber */
+  --accent-danger: #EF4444; /* Red */
+
+  /* Text Colors */
+  --text-primary: #F9FAFB;
+  --text-secondary: #9CA3AF;
+  --text-muted: #4B5563;
+
+  /* Borders & Shadows */
+  --border-color: rgba(255, 255, 255, 0.05);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4), 0 2px 4px -1px rgba(0, 0, 0, 0.2);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.5), 0 4px 6px -2px rgba(0, 0, 0, 0.3);
+  
+  /* Fonts */
+  --font-ui: 'Inter', system-ui, sans-serif;
+  --font-heading: 'Outfit', system-ui, sans-serif;
+
+  /* Spacing & Sizes */
+  --sidebar-width: 230px;
+  --sidebar-width-collapsed: 80px;
+  --header-height: 80px;
+  
+  /* Transitions */
+  --transition-fast: 0.15s ease-in-out;
+  --transition-normal: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  height: 100%;
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-ui);
+  background-color: var(--bg-main);
+  color: var(--text-primary);
+  min-height: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  &:has(.layout-wrapper) {
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: none;
+    position: fixed;
+    width: 100%;
+    inset: 0;
+  }
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+ul {
+  list-style: none;
+}
+
+button {
+  font-family: var(--font-ui);
+  cursor: pointer;
+  border: none;
+  background: none;
+  outline: none;
+}
+
+/* Scrollbar customization */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-main);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--bg-surface-hover);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+/* Global Select & Option styling for Dark Theme */
+select {
+  cursor: pointer;
+
+  option {
+    background-color: var(--bg-surface, #111827) !important;
+    color: var(--text-primary, #F9FAFB) !important;
+    padding: 0.5rem 0.8rem;
+
+    &:disabled {
+      color: var(--text-muted, #6B7280) !important;
+    }
+  }
+}
+
+/* Global Textarea Resizing: Vertical only, never horizontal */
+textarea {
+  resize: vertical;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* Universal responsive modal scroll rules */
+.modal-overlay,
+.vip-modal-backdrop,
+.routine-modal-backdrop {
+  box-sizing: border-box;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.modal-content,
+.vip-modal-content,
+.routine-modal-dialog {
+  box-sizing: border-box;
+  max-height: 90vh;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+
+/* Common utility classes */
+.glass-panel {
+  background: var(--bg-surface-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  box-shadow: var(--shadow-lg);
+}
+
+.text-gradient {
+  background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ======================================================== */
+/* UNIFIED CUSTOM FILE & VIDEO UPLOAD DESIGN                */
+/* ======================================================== */
+.custom-file-upload {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+
+  .file-input-hidden {
+    position: absolute;
+    width: 0.1px;
+    height: 0.1px;
+    opacity: 0;
+    overflow: hidden;
+    z-index: -1;
+  }
+
+  .file-upload-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0 0.95rem;
+    height: 46px;
+    min-height: 46px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px dashed rgba(255, 255, 255, 0.22);
+    color: var(--text-secondary);
+    font-size: 0.86rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    box-sizing: border-box;
+
+    &:hover {
+      border-color: var(--accent-primary);
+      color: var(--text-primary);
+      background: rgba(99, 102, 241, 0.08);
+    }
+
+    &.has-file {
+      border-color: rgba(16, 185, 129, 0.5);
+      background: rgba(16, 185, 129, 0.08);
+      color: var(--text-primary);
+
+      .file-icon {
+        color: #10b981;
+      }
+    }
+
+    .file-icon {
+      font-size: 1.25rem;
+      color: var(--accent-primary);
+      flex-shrink: 0;
+      transition: color 0.2s ease;
+    }
+
+    .file-label-text {
+      flex: 1 1 0;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 500;
+      text-align: left;
+    }
+
+    .btn-clear-file {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      padding: 0.25rem;
+      border-radius: 4px;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+
+      &:hover {
+        color: #ef4444;
+        background: rgba(239, 68, 68, 0.15);
+      }
+
+      .material-symbols-outlined {
+        font-size: 1.15rem;
+      }
+    }
+  }
+}
+
+/* ======================================================== */
+/* GLOBAL STICKY TABLE HEADERS & CONTAINERS                 */
+/* ======================================================== */
+.table-container,
+.table-card {
+  overflow: clip !important;
+}
+
+.table-responsive {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-x: auto;
+  overflow-y: clip;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: rgba(15, 23, 42, 0.3);
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.18);
+    border-radius: 4px;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+  }
+}
+
+.data-table,
+.vip-table,
+.report-table {
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+
+  thead {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  thead tr th,
+  thead th,
+  th {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 10 !important;
+    background-color: #0d1527 !important;
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.08) !important;
+  }
+}
+
+/* ======================================================== */
+/* GLOBAL PRINT STYLES                                      */
+/* ======================================================== */
+@media print {
+  app-sidebar,
+  app-topbar,
+  .sidebar,
+  .topbar,
+  .toggle-btn,
+  .sidebar-header,
+  .sidebar-footer,
+  .no-print {
+    display: none !important;
+  }
+
+  body, html {
+    background: #FFFFFF !important;
+    color: #111827 !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .layout-wrapper,
+  .main-content,
+  .scrollable-content {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    position: static !important;
+  }
+
+  .table-responsive {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  .data-table,
+  .vip-table,
+  .report-table {
+    border-collapse: collapse !important;
+
+    thead th,
+    th {
+      position: static !important;
+      background-color: transparent !important;
+      box-shadow: none !important;
+    }
+  }
+}
+
