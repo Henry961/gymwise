@@ -332,15 +332,24 @@ public class PaymentOrchestrationService {
         if (reference == null || reference.isBlank() || "DIRECT".equalsIgnoreCase(reference)) {
             Integer userId = payload.get("userId") instanceof Number n ? n.intValue() : null;
             if (userId == null) {
-                throw new IllegalArgumentException("userId is required for direct checkout");
+                throw new IllegalArgumentException("El identificador de usuario es obligatorio para el pago directo.");
+            }
+            if (!userCrudRepository.existsById(userId)) {
+                throw new IllegalArgumentException("El socio indicado no existe.");
             }
             Integer requestedTypeId = payload.get("membershipId") instanceof Number n ? n.intValue() : 1;
-            long amountInCents = payload.get("amountInCents") instanceof Number n ? n.longValue() : 7000000L;
+            if (requestedTypeId < 1 || requestedTypeId > 3) {
+                throw new IllegalArgumentException("El plan de membresía seleccionado no es válido.");
+            }
+            long amountInCents = payload.get("amountInCents") instanceof Number n ? n.longValue() : 0L;
+            if (amountInCents <= 0) {
+                throw new IllegalArgumentException("El monto del pago debe ser mayor a cero.");
+            }
             String currency = payload.get("currency") != null ? String.valueOf(payload.get("currency")).toUpperCase() : "COP";
 
             Optional<UserProfileEntity> userOpt = userCrudRepository.findById(userId);
             String email = payload.get("customerEmail") != null && !String.valueOf(payload.get("customerEmail")).isBlank()
-                    ? String.valueOf(payload.get("customerEmail"))
+                    ? String.valueOf(payload.get("customerEmail")).trim()
                     : userOpt.map(UserProfileEntity::getEmail).orElse("socio" + userId + "@gymwise.com");
 
             UserMembershipEntity userMembership = resolveOrCreateUserMembership(userId, requestedTypeId, false);
@@ -373,7 +382,7 @@ public class PaymentOrchestrationService {
             }
         }
 
-        // Extract payment instrument details for audit and receipt metadata
+        // Extract and validate payment instrument details for audit and receipt metadata
         Map<String, Object> extraMeta = new HashMap<>();
         String authCode = String.format("%06d", ThreadLocalRandom.current().nextInt(100000, 999999));
         extraMeta.put("authorizationCode", authCode);
@@ -381,11 +390,17 @@ public class PaymentOrchestrationService {
 
         String gatewayTxId;
         if (method == PaymentMethod.PSE) {
-            String bankCode = payload.get("bankCode") != null ? String.valueOf(payload.get("bankCode")) : "1007";
-            String bankName = payload.get("bankName") != null ? String.valueOf(payload.get("bankName")) : "Bancolombia";
-            String personType = payload.get("personType") != null ? String.valueOf(payload.get("personType")) : "NATURAL";
-            String docType = payload.get("documentType") != null ? String.valueOf(payload.get("documentType")) : "CC";
-            String docNumber = payload.get("documentNumber") != null ? String.valueOf(payload.get("documentNumber")) : "";
+            String bankCode = payload.get("bankCode") != null ? String.valueOf(payload.get("bankCode")).trim() : "";
+            String bankName = payload.get("bankName") != null ? String.valueOf(payload.get("bankName")).trim() : "Bancolombia";
+            String personType = payload.get("personType") != null ? String.valueOf(payload.get("personType")).trim() : "NATURAL";
+            String docType = payload.get("documentType") != null ? String.valueOf(payload.get("documentType")).trim() : "CC";
+            String docNumber = payload.get("documentNumber") != null ? String.valueOf(payload.get("documentNumber")).trim() : "";
+            if (bankCode.isBlank()) {
+                throw new IllegalArgumentException("Debes seleccionar un banco autorizado para pagar por PSE.");
+            }
+            if (docNumber.length() < 5) {
+                throw new IllegalArgumentException("El número de documento para PSE debe tener al menos 5 dígitos.");
+            }
             String cusCode = "CUS-" + ThreadLocalRandom.current().nextInt(10000000, 99999999);
 
             extraMeta.put("bankCode", bankCode);
@@ -397,10 +412,19 @@ public class PaymentOrchestrationService {
             extraMeta.put("notes", "Pago PSE Aprobado - " + bankName + " (" + cusCode + ")");
             gatewayTxId = "WOMPI-PSE-" + cusCode.substring(4);
         } else if (method == PaymentMethod.CARD) {
-            String cardBrand = payload.get("cardBrand") != null ? String.valueOf(payload.get("cardBrand")) : "VISA";
-            String cardLast4 = payload.get("cardLast4") != null ? String.valueOf(payload.get("cardLast4")) : "4242";
-            String cardHolder = payload.get("cardHolder") != null ? String.valueOf(payload.get("cardHolder")) : "TITULAR";
+            String cardBrand = payload.get("cardBrand") != null ? String.valueOf(payload.get("cardBrand")).trim() : "VISA";
+            String cardLast4 = payload.get("cardLast4") != null ? String.valueOf(payload.get("cardLast4")).trim() : "";
+            String cardHolder = payload.get("cardHolder") != null ? String.valueOf(payload.get("cardHolder")).trim() : "";
             int installments = payload.get("installments") instanceof Number n ? n.intValue() : 1;
+            if (!cardLast4.matches("^[0-9]{4}$")) {
+                throw new IllegalArgumentException("Los últimos 4 dígitos de la tarjeta no son válidos.");
+            }
+            if (cardHolder.length() < 3) {
+                throw new IllegalArgumentException("El nombre del titular de la tarjeta es obligatorio.");
+            }
+            if (installments < 1 || installments > 36) {
+                throw new IllegalArgumentException("El número de cuotas debe estar entre 1 y 36.");
+            }
 
             extraMeta.put("cardBrand", cardBrand);
             extraMeta.put("cardLast4", cardLast4);
@@ -409,12 +433,18 @@ public class PaymentOrchestrationService {
             extraMeta.put("notes", "Pago con Tarjeta " + cardBrand + " ****" + cardLast4 + " (" + installments + " cuota" + (installments > 1 ? "s" : "") + ")");
             gatewayTxId = "WOMPI-CRD-" + authCode;
         } else if (method == PaymentMethod.NEQUI) {
-            String nequiPhone = payload.get("nequiPhone") != null ? String.valueOf(payload.get("nequiPhone")) : "3000000000";
+            String nequiPhone = payload.get("nequiPhone") != null ? String.valueOf(payload.get("nequiPhone")).trim() : "";
+            if (!nequiPhone.matches("^[0-9]{10,15}$")) {
+                throw new IllegalArgumentException("Debes ingresar un número celular Nequi válido de 10 dígitos.");
+            }
             extraMeta.put("nequiPhone", nequiPhone);
             extraMeta.put("notes", "Pago Nequi Aprobado - Cel: " + nequiPhone);
             gatewayTxId = "WOMPI-NEQ-" + authCode;
         } else if (method == PaymentMethod.PAYPAL_WALLET) {
-            String paypalEmail = payload.get("paypalEmail") != null ? String.valueOf(payload.get("paypalEmail")) : tx.getCustomerEmail();
+            String paypalEmail = payload.get("paypalEmail") != null ? String.valueOf(payload.get("paypalEmail")).trim() : tx.getCustomerEmail();
+            if (paypalEmail == null || !paypalEmail.contains("@")) {
+                throw new IllegalArgumentException("Debes ingresar un correo electrónico válido de PayPal.");
+            }
             extraMeta.put("paypalEmail", paypalEmail);
             extraMeta.put("notes", "Pago PayPal Aprobado (" + paypalEmail + ")");
             gatewayTxId = "PAYPAL-CAP-" + authCode;

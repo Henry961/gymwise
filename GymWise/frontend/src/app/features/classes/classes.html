@@ -348,12 +348,15 @@
         <!-- Select Instructor -->
         <div class="form-group">
           <label>Instructor / Entrenador *</label>
-          <select formControlName="instructorId" class="form-select" [class.is-invalid]="scheduleForm.get('instructorId')?.invalid && scheduleForm.get('instructorId')?.touched">
+          <select formControlName="instructorId" class="form-select" [class.is-invalid]="(scheduleForm.get('instructorId')?.invalid && scheduleForm.get('instructorId')?.touched) || scheduleForm.hasError('instructorConflict')">
             <option [ngValue]="null" disabled selected>Selecciona un instructor</option>
             <option *ngFor="let inst of instructors()" [ngValue]="inst.idUser">
               {{ inst.nameUser }} {{ inst.lastName }}
             </option>
           </select>
+          <div class="field-error" *ngIf="scheduleForm.hasError('instructorConflict')">
+            Instructor ocupado en ese horario: {{ scheduleForm.getError('instructorConflict') }}.
+          </div>
         </div>
 
         <!-- Start Time -->
@@ -387,13 +390,16 @@
         <!-- Room -->
         <div class="form-group">
           <label>Sala / Ubicación *</label>
-          <select formControlName="room" class="form-select">
+          <select formControlName="room" class="form-select" [class.is-invalid]="scheduleForm.hasError('roomConflict')">
             <option value="Zona Principal">Zona Principal</option>
             <option value="Sala Zen">Sala Zen</option>
             <option value="Sala Spinning">Sala Spinning</option>
             <option value="Sala Box">Sala Box</option>
             <option value="Sala Funcional">Sala Funcional</option>
           </select>
+          <div class="field-error" *ngIf="scheduleForm.hasError('roomConflict')">
+            Sala ocupada en ese horario: {{ scheduleForm.getError('roomConflict') }}.
+          </div>
         </div>
 
         <!-- Max Capacity -->

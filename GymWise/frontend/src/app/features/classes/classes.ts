@@ -4,6 +4,7 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, FormsModule, Validators, A
 import { ClassService } from '../../core/services/class.service';
 import { AuthService } from '../../core/services/auth.service';
 import { GymClass, ClassSchedule, ClassEnrollment, UserProfileSimple } from '../../core/models/gym-class.model';
+import { extractApiError } from '../../core/utils/validation.utils';
 
 export interface CalendarDay {
   date: Date;
@@ -88,6 +89,8 @@ export class Classes implements OnInit {
     return (control: AbstractControl): ValidationErrors | null => {
       const start = control.get('startTime')?.value;
       const end = control.get('endTime')?.value;
+      const instructorId = Number(control.get('instructorId')?.value);
+      const room = String(control.get('room')?.value || '').trim().toLowerCase();
       const errors: ValidationErrors = {};
 
       if (start) {
@@ -106,6 +109,25 @@ export class Classes implements OnInit {
         const endDate = new Date(end);
         if (endDate <= startDate) {
           errors['endBeforeStart'] = true;
+        } else {
+          const editingId = this.currentScheduleId();
+          const startMs = startDate.getTime();
+          const endMs = endDate.getTime();
+          for (const s of this.schedules()) {
+            if (editingId && s.id === editingId) continue;
+            if (!s.startTime || !s.endTime) continue;
+            const sStartMs = new Date(s.startTime).getTime();
+            const sEndMs = new Date(s.endTime).getTime();
+            if (!(sStartMs < endMs && sEndMs > startMs)) continue;
+
+            const range = `${this.formatTime(s.startTime)} - ${this.formatTime(s.endTime)}`;
+            if (instructorId && Number(s.instructorId) === instructorId) {
+              errors['instructorConflict'] = `${s.className} (${range} en ${s.room})`;
+            }
+            if (room && (s.room || '').trim().toLowerCase() === room) {
+              errors['roomConflict'] = `${s.className} (${range} con ${s.instructorName})`;
+            }
+          }
         }
       }
 
@@ -489,7 +511,7 @@ export class Classes implements OnInit {
           this.closeScheduleModal();
         },
         error: (err) => {
-          this.scheduleErrorMessage.set(err.error?.message || 'Error al actualizar la sesión');
+          this.scheduleErrorMessage.set(extractApiError(err, 'Error al actualizar la sesión'));
         }
       });
     } else {
@@ -499,7 +521,7 @@ export class Classes implements OnInit {
           this.closeScheduleModal();
         },
         error: (err) => {
-          this.scheduleErrorMessage.set(err.error?.message || 'Error al programar la sesión');
+          this.scheduleErrorMessage.set(extractApiError(err, 'Error al programar la sesión'));
         }
       });
     }
@@ -611,7 +633,7 @@ export class Classes implements OnInit {
         this.isMemberDropdownOpen.set(false);
       },
       error: (err) => {
-        this.enrollmentErrorMessage.set(err.error?.message || 'Error al inscribir al socio.');
+        this.enrollmentErrorMessage.set(extractApiError(err, 'Error al inscribir al socio.'));
       }
     });
   }
@@ -668,7 +690,7 @@ export class Classes implements OnInit {
       },
       error: (err) => {
         this.enrollmentSubmitting.set(false);
-        this.enrollmentErrorMessage.set(err.error?.message || 'No se pudo completar tu inscripción.');
+        this.enrollmentErrorMessage.set(extractApiError(err, 'No se pudo completar tu inscripción.'));
       }
     });
   }
@@ -779,14 +801,19 @@ export class Classes implements OnInit {
 
     const val = this.catalogForm.value;
     const item: GymClass = {
-      className: val.className,
-      description: val.description,
+      className: String(val.className || '').trim(),
+      description: String(val.description || '').trim(),
       urlImg: val.urlImg?.trim() || undefined
     };
+    if (!item.className || !item.description) {
+      this.catalogErrorMessage.set('El nombre y la descripción de la disciplina son obligatorios.');
+      return;
+    }
     if (this.editingCatalogId()) {
       item.id = this.editingCatalogId()!;
     }
 
+    this.catalogErrorMessage.set('');
     this.isUploadingCatalog.set(true);
     this.classService.saveCatalog(item, this.selectedCatalogFile || undefined).subscribe({
       next: () => {
@@ -799,7 +826,7 @@ export class Classes implements OnInit {
       },
       error: (err) => {
         this.isUploadingCatalog.set(false);
-        this.catalogErrorMessage.set(err.error?.message || 'Error al guardar la disciplina');
+        this.catalogErrorMessage.set(extractApiError(err, 'Error al guardar la disciplina'));
       }
     });
   }

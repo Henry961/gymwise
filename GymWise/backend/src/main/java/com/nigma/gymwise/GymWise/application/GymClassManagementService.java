@@ -4,18 +4,23 @@ import com.nigma.gymwise.GymWise.infrastructure.adapter.IClassEnrollmentCrudRepo
 import com.nigma.gymwise.GymWise.infrastructure.adapter.IClassScheduleCrudRepository;
 import com.nigma.gymwise.GymWise.infrastructure.adapter.IGymClassCrudRepository;
 import com.nigma.gymwise.GymWise.infrastructure.adapter.IUserCrudRepository;
+import com.nigma.gymwise.GymWise.infrastructure.adapter.IVipTrainingSessionCrudRepository;
 import com.nigma.gymwise.GymWise.infrastructure.dto.ClassEnrollmentDTO;
 import com.nigma.gymwise.GymWise.infrastructure.dto.ClassScheduleDTO;
 import com.nigma.gymwise.GymWise.infrastructure.entity.ClassEnrollmentEntity;
 import com.nigma.gymwise.GymWise.infrastructure.entity.ClassScheduleEntity;
 import com.nigma.gymwise.GymWise.infrastructure.entity.GymClassEntity;
 import com.nigma.gymwise.GymWise.infrastructure.entity.UserProfileEntity;
+import com.nigma.gymwise.GymWise.infrastructure.entity.VipTrainingSessionEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -23,21 +28,27 @@ import java.util.Optional;
 @Service
 public class GymClassManagementService {
 
+    private static final ZoneId COLOMBIA_ZONE = ZoneId.of("America/Bogota");
+    private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("HH:mm");
+
     private final IGymClassCrudRepository gymClassRepo;
     private final IClassScheduleCrudRepository scheduleRepo;
     private final IClassEnrollmentCrudRepository enrollmentRepo;
     private final IUserCrudRepository userRepo;
+    private final IVipTrainingSessionCrudRepository vipSessionRepo;
     private final UploadFile uploadFile;
 
     public GymClassManagementService(IGymClassCrudRepository gymClassRepo,
                                       IClassScheduleCrudRepository scheduleRepo,
                                       IClassEnrollmentCrudRepository enrollmentRepo,
                                       IUserCrudRepository userRepo,
+                                      IVipTrainingSessionCrudRepository vipSessionRepo,
                                       UploadFile uploadFile) {
         this.gymClassRepo = gymClassRepo;
         this.scheduleRepo = scheduleRepo;
         this.enrollmentRepo = enrollmentRepo;
         this.userRepo = userRepo;
+        this.vipSessionRepo = vipSessionRepo;
         this.uploadFile = uploadFile;
     }
 
@@ -53,26 +64,43 @@ public class GymClassManagementService {
     }
 
     public GymClassEntity saveGymClass(GymClassEntity gymClass) {
-        if (gymClass.getId() != null && (gymClass.getUrlImg() == null || gymClass.getUrlImg().isBlank())) {
-            gymClassRepo.findById(gymClass.getId()).ifPresent(existing -> {
-                gymClass.setUrlImg(existing.getUrlImg());
-            });
-        }
+        validateAndPrepareCatalogItem(gymClass);
         return gymClassRepo.save(gymClass);
     }
 
     public GymClassEntity saveGymClass(GymClassEntity gymClass, org.springframework.web.multipart.MultipartFile image) throws java.io.IOException {
+        validateAndPrepareCatalogItem(gymClass);
         if (image != null && !image.isEmpty()) {
             String uploaded = uploadFile.upload(image);
             if (uploaded != null && !uploaded.isBlank() && !uploaded.equals("default.jpg")) {
                 gymClass.setUrlImg(uploaded);
             }
-        } else if (gymClass.getId() != null && (gymClass.getUrlImg() == null || gymClass.getUrlImg().isBlank())) {
-            gymClassRepo.findById(gymClass.getId()).ifPresent(existing -> {
-                gymClass.setUrlImg(existing.getUrlImg());
-            });
         }
         return gymClassRepo.save(gymClass);
+    }
+
+    private void validateAndPrepareCatalogItem(GymClassEntity gymClass) {
+        if (gymClass == null || gymClass.getClassName() == null || gymClass.getClassName().isBlank()) {
+            throw new IllegalArgumentException("El nombre de la disciplina es obligatorio.");
+        }
+        String normalizedName = gymClass.getClassName().trim();
+        gymClass.setClassName(normalizedName);
+        if (gymClass.getDescription() == null || gymClass.getDescription().isBlank()) {
+            throw new IllegalArgumentException("La descripción de la disciplina es obligatoria.");
+        }
+        gymClass.setDescription(gymClass.getDescription().trim());
+
+        boolean duplicate = gymClassRepo.findAll().stream()
+                .anyMatch(existing -> existing.getClassName() != null
+                        && existing.getClassName().trim().equalsIgnoreCase(normalizedName)
+                        && (gymClass.getId() == null || !existing.getId().equals(gymClass.getId())));
+        if (duplicate) {
+            throw new IllegalArgumentException("Ya existe una disciplina registrada con el nombre '" + normalizedName + "'.");
+        }
+
+        if (gymClass.getId() != null && (gymClass.getUrlImg() == null || gymClass.getUrlImg().isBlank())) {
+            gymClassRepo.findById(gymClass.getId()).ifPresent(existing -> gymClass.setUrlImg(existing.getUrlImg()));
+        }
     }
 
     public void deleteGymClass(Integer id) {
@@ -99,18 +127,106 @@ public class GymClassManagementService {
         return Optional.empty();
     }
 
+    /**
+     * Crea o actualiza una sesión de clase grupal validando integridad, aforo y ausencia de cruces
+     * horarios del instructor, la sala y la agenda VIP.
+     */
+    @Transactional
     public ClassScheduleEntity saveSchedule(ClassScheduleEntity schedule) {
+        if (schedule == null) {
+            throw new IllegalArgumentException("Los datos de la sesión son obligatorios.");
+        }
+        if (schedule.getId() != null && !scheduleRepo.existsById(schedule.getId())) {
+            throw new IllegalArgumentException("La sesión programada que intentas editar no existe.");
+        }
+        if (schedule.getClassId() == null || !gymClassRepo.existsById(schedule.getClassId())) {
+            throw new IllegalArgumentException("La disciplina seleccionada no es válida o no existe en el catálogo.");
+        }
+        if (schedule.getInstructorId() == null) {
+            throw new IllegalArgumentException("Debes seleccionar un instructor para la clase.");
+        }
+        UserProfileEntity instructor = userRepo.findById(schedule.getInstructorId())
+                .orElseThrow(() -> new IllegalArgumentException("El instructor seleccionado no existe."));
+        if (instructor.getIdRol() != null && instructor.getIdRol() == 3) {
+            throw new IllegalArgumentException("Un usuario con rol Cliente no puede ser asignado como instructor de clase.");
+        }
+        if (schedule.getRoom() == null || schedule.getRoom().isBlank()) {
+            throw new IllegalArgumentException("La sala o ubicación de la clase es obligatoria.");
+        }
+        String normalizedRoom = schedule.getRoom().trim();
+        schedule.setRoom(normalizedRoom);
+
+        if (schedule.getMaxCapacity() == null || schedule.getMaxCapacity() < 1 || schedule.getMaxCapacity() > 100) {
+            throw new IllegalArgumentException("El aforo máximo debe estar entre 1 y 100 cupos.");
+        }
         if (schedule.getStartTime() == null || schedule.getEndTime() == null) {
             throw new IllegalArgumentException("Las fechas de inicio y fin son obligatorias.");
         }
-        LocalDate tomorrow = LocalDate.now().plusDays(1);
+        LocalDate tomorrow = LocalDate.now(COLOMBIA_ZONE).plusDays(1);
         if (schedule.getStartTime().toLocalDate().isBefore(tomorrow)) {
             throw new IllegalArgumentException("La clase debe programarse a partir del día de mañana (" + tomorrow + ").");
         }
-        if (schedule.getEndTime().isBefore(schedule.getStartTime()) || schedule.getEndTime().isEqual(schedule.getStartTime())) {
+        if (!schedule.getEndTime().isAfter(schedule.getStartTime())) {
             throw new IllegalArgumentException("La hora de fin debe ser posterior a la hora de inicio.");
         }
+
+        if (schedule.getId() != null) {
+            long enrolledCount = enrollmentRepo.countByScheduleId(schedule.getId());
+            if (schedule.getMaxCapacity() < enrolledCount) {
+                throw new IllegalArgumentException("No puedes reducir el aforo máximo a " + schedule.getMaxCapacity()
+                        + " porque ya hay " + enrolledCount + " socio(s) inscrito(s).");
+            }
+        }
+
+        // 1. Validar que el instructor no tenga otra clase grupal cruzada en el mismo horario
+        List<ClassScheduleEntity> instructorConflicts = scheduleRepo.findOverlappingInstructorSchedules(
+                schedule.getInstructorId(), schedule.getStartTime(), schedule.getEndTime(), schedule.getId());
+        if (!instructorConflicts.isEmpty()) {
+            ClassScheduleEntity conflict = instructorConflicts.get(0);
+            String conflictRange = conflict.getStartTime().toLocalTime().format(TIME_FMT)
+                    + " - " + conflict.getEndTime().toLocalTime().format(TIME_FMT);
+            String instructorName = ((instructor.getNameUser() != null ? instructor.getNameUser() : "") + " "
+                    + (instructor.getLastName() != null ? instructor.getLastName() : "")).trim();
+            throw new IllegalArgumentException("El instructor " + instructorName
+                    + " ya tiene otra clase programada que se cruza en ese horario (" + conflictRange
+                    + " en " + conflict.getRoom() + ").");
+        }
+
+        // 2. Validar que el instructor no tenga una sesión VIP 1-a-1 activa en el mismo horario
+        validateInstructorVipOverlap(schedule.getInstructorId(), schedule.getStartTime(), schedule.getEndTime());
+
+        // 3. Validar que la sala no esté ocupada por otra clase en el mismo horario
+        List<ClassScheduleEntity> roomConflicts = scheduleRepo.findOverlappingRoomSchedules(
+                normalizedRoom, schedule.getStartTime(), schedule.getEndTime(), schedule.getId());
+        if (!roomConflicts.isEmpty()) {
+            ClassScheduleEntity conflict = roomConflicts.get(0);
+            String conflictRange = conflict.getStartTime().toLocalTime().format(TIME_FMT)
+                    + " - " + conflict.getEndTime().toLocalTime().format(TIME_FMT);
+            throw new IllegalArgumentException("La sala '" + normalizedRoom
+                    + "' ya está reservada para otra clase en ese horario (" + conflictRange + ").");
+        }
+
         return scheduleRepo.save(schedule);
+    }
+
+    private void validateInstructorVipOverlap(Integer instructorId, LocalDateTime classStart, LocalDateTime classEnd) {
+        LocalDate dateCursor = classStart.toLocalDate();
+        LocalDate endDate = classEnd.toLocalDate();
+        while (!dateCursor.isAfter(endDate)) {
+            List<VipTrainingSessionEntity> vipSessions = vipSessionRepo.findByTrainerIdAndSessionDateOrderByStartTimeAsc(instructorId, dateCursor);
+            for (VipTrainingSessionEntity vip : vipSessions) {
+                if ("CANCELLED".equalsIgnoreCase(vip.getStatus()) || vip.getStartTime() == null || vip.getEndTime() == null) {
+                    continue;
+                }
+                LocalDateTime vipStart = LocalDateTime.of(dateCursor, vip.getStartTime());
+                LocalDateTime vipEnd = LocalDateTime.of(dateCursor, vip.getEndTime());
+                if (vipStart.isBefore(classEnd) && vipEnd.isAfter(classStart)) {
+                    throw new IllegalArgumentException("El instructor ya tiene una sesión VIP 1-a-1 agendada el "
+                            + dateCursor + " de " + vip.getStartTime().format(TIME_FMT) + " a " + vip.getEndTime().format(TIME_FMT) + ".");
+                }
+            }
+            dateCursor = dateCursor.plusDays(1);
+        }
     }
 
     public void deleteSchedule(Integer id) {
@@ -147,13 +263,38 @@ public class GymClassManagementService {
         ClassScheduleEntity schedule = scheduleRepo.findById(scheduleId)
                 .orElseThrow(() -> new IllegalArgumentException("La sesión programada no existe"));
 
+        if (!userRepo.existsById(userId)) {
+            throw new IllegalArgumentException("El socio indicado no existe.");
+        }
+
         LocalDateTime cutoff = schedule.getEndTime() != null ? schedule.getEndTime() : schedule.getStartTime();
-        if (cutoff != null && cutoff.isBefore(LocalDateTime.now())) {
+        if (cutoff != null && cutoff.isBefore(LocalDateTime.now(COLOMBIA_ZONE))) {
             throw new IllegalStateException("No se puede inscribir socios a una clase que ya ha finalizado.");
         }
 
         if (enrollmentRepo.existsByScheduleIdAndUserId(scheduleId, userId)) {
             throw new IllegalStateException("El socio ya está inscrito en esta clase.");
+        }
+
+        if (schedule.getStartTime() != null && schedule.getEndTime() != null) {
+            List<ClassScheduleEntity> studentConflicts = scheduleRepo.findOverlappingStudentSchedules(
+                    userId, schedule.getStartTime(), schedule.getEndTime());
+            boolean hasOtherClassOverlap = studentConflicts.stream().anyMatch(s -> !s.getId().equals(scheduleId));
+            if (hasOtherClassOverlap) {
+                throw new IllegalStateException("El socio ya está inscrito en otra clase grupal que se cruza en este horario.");
+            }
+
+            List<VipTrainingSessionEntity> studentVipSessions = vipSessionRepo.findByUserIdOrderBySessionDateDescStartTimeAsc(userId);
+            for (VipTrainingSessionEntity vip : studentVipSessions) {
+                if ("CANCELLED".equalsIgnoreCase(vip.getStatus()) || vip.getSessionDate() == null || vip.getStartTime() == null || vip.getEndTime() == null) {
+                    continue;
+                }
+                LocalDateTime vipStart = LocalDateTime.of(vip.getSessionDate(), vip.getStartTime());
+                LocalDateTime vipEnd = LocalDateTime.of(vip.getSessionDate(), vip.getEndTime());
+                if (vipStart.isBefore(schedule.getEndTime()) && vipEnd.isAfter(schedule.getStartTime())) {
+                    throw new IllegalStateException("El socio ya tiene una sesión VIP agendada en ese horario (" + vip.getSessionDate() + " " + vip.getStartTime().format(TIME_FMT) + ").");
+                }
+            }
         }
 
         long count = enrollmentRepo.countByScheduleId(scheduleId);
@@ -164,7 +305,7 @@ public class GymClassManagementService {
         ClassEnrollmentEntity enrollment = new ClassEnrollmentEntity();
         enrollment.setScheduleId(scheduleId);
         enrollment.setUserId(userId);
-        enrollment.setEnrollmentDate(LocalDateTime.now());
+        enrollment.setEnrollmentDate(LocalDateTime.now(COLOMBIA_ZONE));
         enrollment.setAttended(false);
 
         return enrollmentRepo.save(enrollment);
@@ -178,7 +319,7 @@ public class GymClassManagementService {
         ClassScheduleEntity schedule = scheduleRepo.findById(enrollment.getScheduleId()).orElse(null);
         if (schedule != null) {
             LocalDateTime cutoff = schedule.getEndTime() != null ? schedule.getEndTime() : schedule.getStartTime();
-            if (cutoff != null && cutoff.isBefore(LocalDateTime.now())) {
+            if (cutoff != null && cutoff.isBefore(LocalDateTime.now(COLOMBIA_ZONE))) {
                 throw new IllegalStateException("No se puede desinscribir socios de una clase que ya ha finalizado.");
             }
         }

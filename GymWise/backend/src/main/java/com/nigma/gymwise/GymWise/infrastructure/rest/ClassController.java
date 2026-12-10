@@ -40,20 +40,28 @@ public class ClassController {
     }
 
     @PostMapping(value = "/catalog", consumes = org.springframework.http.MediaType.APPLICATION_JSON_VALUE)
-    public GymClassEntity saveCatalogJson(@RequestBody GymClassEntity entity) {
-        return classService.saveGymClass(entity);
+    public ResponseEntity<?> saveCatalogJson(@RequestBody GymClassEntity entity) {
+        try {
+            return ResponseEntity.ok(classService.saveGymClass(entity));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        }
     }
 
     @PostMapping(value = "/catalog", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
-    public GymClassEntity saveCatalogMultipart(
+    public ResponseEntity<?> saveCatalogMultipart(
             @RequestPart("gymClass") String gymClassJson,
             @RequestPart(value = "image", required = false) org.springframework.web.multipart.MultipartFile image) throws java.io.IOException {
-        ObjectMapper mapper = JsonMapper.builder()
-                .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-                .findAndAddModules()
-                .build();
-        GymClassEntity entity = mapper.readValue(gymClassJson, GymClassEntity.class);
-        return classService.saveGymClass(entity, image);
+        try {
+            ObjectMapper mapper = JsonMapper.builder()
+                    .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+                    .findAndAddModules()
+                    .build();
+            GymClassEntity entity = mapper.readValue(gymClassJson, GymClassEntity.class);
+            return ResponseEntity.ok(classService.saveGymClass(entity, image));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        }
     }
 
     @DeleteMapping("/catalog/{id}")

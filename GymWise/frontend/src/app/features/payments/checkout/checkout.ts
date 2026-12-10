@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { PaymentService, PseBank, PaymentTransaction } from '../../../core/services/payment.service';
 import { PlatformService } from '../../../core/services/platform.service';
+import { extractApiError, validateOnlinePaymentInput } from '../../../core/utils/validation.utils';
 
 @Component({
   selector: 'app-checkout',
@@ -160,8 +161,15 @@ export class Checkout implements OnInit {
   }
 
   proceedPseToBank(): void {
-    if (!this.pseForm.bankCode || !this.pseForm.documentNumber || !this.pseForm.customerEmail) {
-      alert('Por favor completa el banco, número de documento y correo electrónico.');
+    const err = validateOnlinePaymentInput({
+      paymentMethod: 'PSE',
+      bankCode: this.pseForm.bankCode,
+      documentNumber: this.pseForm.documentNumber,
+      customerEmail: this.pseForm.customerEmail,
+      customerPhone: this.pseForm.customerPhone
+    });
+    if (err) {
+      alert(err);
       return;
     }
     this.bankPortalUser.set(this.pseForm.documentNumber);
@@ -170,8 +178,26 @@ export class Checkout implements OnInit {
   }
 
   submitPayment(simulatedOutcome: 'APPROVED' | 'DECLINED' = 'APPROVED'): void {
-    this.step.set('PROCESSING');
     const method = this.selectedMethod();
+    if (simulatedOutcome === 'APPROVED') {
+      const validationErr = validateOnlinePaymentInput({
+        paymentMethod: method,
+        bankCode: this.pseForm.bankCode,
+        documentNumber: method === 'CARD' ? this.cardForm.documentNumber : this.pseForm.documentNumber,
+        customerEmail: method === 'PAYPAL_WALLET' ? this.paypalEmail() : this.pseForm.customerEmail,
+        customerPhone: method === 'NEQUI' ? this.nequiPhone() : this.pseForm.customerPhone,
+        cardNumber: this.cardForm.cardNumber,
+        cardHolder: this.cardForm.cardHolder,
+        cardExpiry: this.cardForm.expiry,
+        cardCvv: this.cardForm.cvv
+      });
+      if (validationErr) {
+        alert(validationErr);
+        return;
+      }
+    }
+
+    this.step.set('PROCESSING');
     const rawCard = (this.cardForm.cardNumber || '').replace(/\D/g, '');
     const last4 = rawCard.length >= 4 ? rawCard.slice(-4) : '4242';
 

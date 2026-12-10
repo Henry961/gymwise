@@ -4,6 +4,7 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, FormsModule, Validators } 
 import { ExerciseService } from '../../core/services/exercise.service';
 import { Exercise } from '../../core/models/exercise.model';
 import { AuthService } from '../../core/services/auth.service';
+import { extractApiError } from '../../core/utils/validation.utils';
 
 @Component({
   selector: 'app-exercises',
@@ -295,12 +296,6 @@ export class Exercises implements OnInit {
 
   private handleError(err: any) {
     console.error('Error saving exercise', err);
-    let msg = 'Ocurrió un error al guardar el ejercicio.';
-    if (err.error?.message) {
-      msg = err.error.message;
-    } else if (typeof err.error === 'string') {
-      msg = err.error;
-    }
-    this.errorMessage.set(msg);
+    this.errorMessage.set(extractApiError(err, 'Ocurrió un error al guardar el ejercicio.'));
   }
 }

@@ -6,6 +6,7 @@ import { ExerciseMachine } from '../../core/models/machine.model';
 import { AuthService } from '../../core/services/auth.service';
 import { MachineMaintenance } from '../../core/models/maintenance.model';
 import { MaintenanceService } from '../../core/services/maintenance.service';
+import { extractApiError } from '../../core/utils/validation.utils';
 
 @Component({
   selector: 'app-machines',
@@ -258,7 +259,7 @@ export class Machines implements OnInit {
       },
       error: (err) => {
         this.isSubmittingAlert.set(false);
-        this.alertErrorMessage.set('No se pudo registrar la alerta: ' + (err.error?.message || err.message));
+        this.alertErrorMessage.set('No se pudo registrar la alerta: ' + extractApiError(err, 'Verifica los datos ingresados.'));
       }
     });
   }
@@ -524,12 +525,6 @@ export class Machines implements OnInit {
 
   private handleError(err: any) {
     console.error('Error saving machine', err);
-    let msg = 'Ocurrió un error al guardar la máquina.';
-    if (err.error?.message) {
-      msg = err.error.message;
-    } else if (typeof err.error === 'string') {
-      msg = err.error;
-    }
-    this.errorMessage.set(msg);
+    this.errorMessage.set(extractApiError(err, 'Ocurrió un error al guardar la máquina.'));
   }
 }

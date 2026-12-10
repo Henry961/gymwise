@@ -4,6 +4,7 @@ import { Router, RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../../core/services/auth.service';
 import { PlatformService } from '../../../core/services/platform.service';
+import { extractApiError } from '../../../core/utils/validation.utils';
 import { minAgeValidator } from '../../landing/landing';
 
 @Component({
@@ -93,14 +94,24 @@ export class Login implements OnInit {
       this.errorMessage.set(null);
       this.successMessage.set(null);
 
-      this.authService.register(this.registerForm.getRawValue(), null).subscribe({
+      const raw = this.registerForm.getRawValue();
+      const payload = {
+        ...raw,
+        nDocument: raw.nDocument.trim(),
+        nameUser: raw.nameUser.trim(),
+        lastName: raw.lastName.trim(),
+        email: raw.email.trim().toLowerCase(),
+        phoneNumber: raw.phoneNumber.trim()
+      };
+
+      this.authService.register(payload, null).subscribe({
         next: () => {
           this.isLoading.set(false);
           this.isLoginMode.set(true);
           this.successMessage.set('¡Cuenta creada con éxito! Ahora inicia sesión.');
         },
-        error: () => {
-          this.errorMessage.set('No se pudo registrar. Verifica que documento, correo o celular no existan.');
+        error: (err) => {
+          this.errorMessage.set(extractApiError(err, 'No se pudo registrar. Verifica que documento, correo o celular no existan.'));
           this.isLoading.set(false);
         }
       });

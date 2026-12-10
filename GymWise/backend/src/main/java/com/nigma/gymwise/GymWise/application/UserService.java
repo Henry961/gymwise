@@ -74,71 +74,96 @@ public class UserService {
         }
     }
 
+    private static final java.time.ZoneId COLOMBIA_ZONE = java.time.ZoneId.of("America/Bogota");
+    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,10}$");
+    private static final Pattern DIGITS_DOC_PATTERN = Pattern.compile("^[0-9]{6,15}$");
+    private static final Pattern DIGITS_PHONE_PATTERN = Pattern.compile("^[0-9]{10,15}$");
+
+    /**
+     * Valida y normaliza un perfil de usuario para registro público o gestión administrativa,
+     * garantizando campos obligatorios, edad mínima (>= 13 años), unicidad y contraseña segura.
+     */
+    public static void validateAndPrepareProfile(UserProfile userProfile, IUserRepository repository, boolean isCreate) {
+        if (userProfile == null) {
+            throw new IllegalArgumentException("Los datos del usuario son obligatorios.");
+        }
+        userProfile.setNameUser(userProfile.getNameUser() != null ? userProfile.getNameUser().trim() : null);
+        userProfile.setLastName(userProfile.getLastName() != null ? userProfile.getLastName().trim() : null);
+        userProfile.setNDocument(userProfile.getNDocument() != null ? userProfile.getNDocument().trim() : null);
+        userProfile.setEmail(userProfile.getEmail() != null ? userProfile.getEmail().trim().toLowerCase() : null);
+        userProfile.setPhoneNumber(userProfile.getPhoneNumber() != null ? userProfile.getPhoneNumber().trim() : null);
+        userProfile.setGender(normalizeGender(userProfile.getGender()));
+
+        if (userProfile.getBirthdate() == null) {
+            throw new IllegalArgumentException("La fecha de nacimiento es obligatoria.");
+        }
+        int age = java.time.Period.between(userProfile.getBirthdate(), java.time.LocalDate.now(COLOMBIA_ZONE)).getYears();
+        if (age < 13) {
+            throw new IllegalArgumentException("El usuario debe tener al menos 13 años.");
+        }
+        if (age > 120) {
+            throw new IllegalArgumentException("La fecha de nacimiento ingresada no es válida.");
+        }
+
+        if (userProfile.getNDocument() == null || !DIGITS_DOC_PATTERN.matcher(userProfile.getNDocument()).matches()) {
+            throw new IllegalArgumentException("El número de documento debe contener entre 6 y 15 dígitos numéricos.");
+        }
+        if (userProfile.getNameUser() == null || userProfile.getNameUser().isBlank()
+                || userProfile.getLastName() == null || userProfile.getLastName().isBlank()) {
+            throw new IllegalArgumentException("Los nombres y apellidos son obligatorios.");
+        }
+        if (userProfile.getEmail() == null || !EMAIL_PATTERN.matcher(userProfile.getEmail()).matches()) {
+            throw new IllegalArgumentException("El formato del correo electrónico no es válido.");
+        }
+        if (userProfile.getPhoneNumber() == null || !DIGITS_PHONE_PATTERN.matcher(userProfile.getPhoneNumber()).matches()) {
+            throw new IllegalArgumentException("El celular debe contener entre 10 y 15 dígitos numéricos.");
+        }
+        if (!"Masculino".equals(userProfile.getGender()) && !"Femenino".equals(userProfile.getGender())) {
+            throw new IllegalArgumentException("Debes seleccionar un género válido (Masculino o Femenino).");
+        }
+        if (isCreate) {
+            if (userProfile.getPasswordUser() == null || userProfile.getPasswordUser().length() < 6) {
+                throw new IllegalArgumentException("La contraseña es obligatoria y debe tener al menos 6 caracteres.");
+            }
+        } else if (userProfile.getPasswordUser() != null && !userProfile.getPasswordUser().isEmpty()
+                && userProfile.getPasswordUser().length() < 6) {
+            throw new IllegalArgumentException("La nueva contraseña debe tener al menos 6 caracteres.");
+        }
+
+        Integer currentId = userProfile.getIdUser();
+        List<UserProfile> existingDocs = repository.findByNDocument(userProfile.getNDocument());
+        if (existingDocs != null && existingDocs.stream().anyMatch(u -> !isCreate ? !u.getIdUser().equals(currentId) : true)) {
+            throw new IllegalArgumentException("El número de documento ya se encuentra registrado.");
+        }
+        List<UserProfile> existingEmails = repository.findByEmail(userProfile.getEmail());
+        if (existingEmails != null && existingEmails.stream().anyMatch(u -> !isCreate ? !u.getIdUser().equals(currentId) : true)) {
+            throw new IllegalArgumentException("El correo electrónico ya se encuentra registrado.");
+        }
+        List<UserProfile> existingPhones = repository.findByPhoneNumber(userProfile.getPhoneNumber());
+        if (existingPhones != null && existingPhones.stream().anyMatch(u -> !isCreate ? !u.getIdUser().equals(currentId) : true)) {
+            throw new IllegalArgumentException("El número de teléfono ya se encuentra registrado.");
+        }
+    }
+
     // [4] Métodos existentes de gestión de usuarios
     @Transactional
     public UserProfile save(UserProfile userProfile, org.springframework.web.multipart.MultipartFile multipartFile) throws java.io.IOException {
-        userProfile.setGender(normalizeGender(userProfile.getGender()));
+        boolean isCreate = (userProfile != null && userProfile.getIdUser() == null);
+        validateAndPrepareProfile(userProfile, iUserRepository, isCreate);
+
         if (multipartFile != null && !multipartFile.isEmpty()) {
             userProfile.setUrlImg(uploadFile.upload(multipartFile));
         }
 
-        if (userProfile.getBirthdate() != null) {
-            int age = java.time.Period.between(userProfile.getBirthdate(), java.time.LocalDate.now()).getYears();
-            if (age < 13) {
-                throw new IllegalArgumentException("El usuario debe tener al menos 13 años.");
-            }
-        } else {
-            throw new IllegalArgumentException("La fecha de nacimiento es obligatoria.");
-        }
-
-        if (userProfile.getIdUser() == null) {
+        if (isCreate) {
             // Prevent privilege escalation on unauthenticated or non-admin user creation
             if (!isCurrentUserAdmin()) {
                 userProfile.setIdRol(3);
             } else if (userProfile.getIdRol() == null) {
                 userProfile.setIdRol(3);
             }
-
-            List<UserProfile> existingDocs = iUserRepository.findByNDocument(userProfile.getNDocument());
-            if (existingDocs != null && !existingDocs.isEmpty()) {
-                throw new IllegalArgumentException("El número de documento ya se encuentra registrado.");
-            }
-            List<UserProfile> existingEmails = iUserRepository.findByEmail(userProfile.getEmail());
-            if (existingEmails != null && !existingEmails.isEmpty()) {
-                throw new IllegalArgumentException("El correo electrónico ya se encuentra registrado.");
-            }
-
-            List<UserProfile> existingPhones = iUserRepository.findByPhoneNumber(userProfile.getPhoneNumber());
-            if (existingPhones != null && !existingPhones.isEmpty()) {
-                throw new IllegalArgumentException("El número de teléfono ya se encuentra registrado.");
-            }
-            if (userProfile.getPasswordUser() != null && !userProfile.getPasswordUser().isEmpty()) {
-                userProfile.setPasswordUser(passwordEncoder.encode(userProfile.getPasswordUser()));
-            }
+            userProfile.setPasswordUser(passwordEncoder.encode(userProfile.getPasswordUser()));
         } else {
-            List<UserProfile> existingDocs = iUserRepository.findByNDocument(userProfile.getNDocument());
-            if (existingDocs != null && !existingDocs.isEmpty()) {
-                boolean isAnotherUser = existingDocs.stream().anyMatch(doc -> !doc.getIdUser().equals(userProfile.getIdUser()));
-                if (isAnotherUser) {
-                    throw new IllegalArgumentException("El número de documento ya se encuentra registrado.");
-                }
-            }
-
-            List<UserProfile> existingEmails = iUserRepository.findByEmail(userProfile.getEmail());
-            if (existingEmails != null && !existingEmails.isEmpty()) {
-                boolean isAnotherUser = existingEmails.stream().anyMatch(doc -> !doc.getIdUser().equals(userProfile.getIdUser()));
-                if (isAnotherUser) {
-                    throw new IllegalArgumentException("El correo electrónico ya se encuentra registrado.");
-                }
-            }
-
-            List<UserProfile> existingPhones = iUserRepository.findByPhoneNumber(userProfile.getPhoneNumber());
-            if (existingPhones != null && !existingPhones.isEmpty()) {
-                boolean isAnotherUser = existingPhones.stream().anyMatch(doc -> !doc.getIdUser().equals(userProfile.getIdUser()));
-                if (isAnotherUser) {
-                    throw new IllegalArgumentException("El número de teléfono ya se encuentra registrado.");
-                }
-            }
             UserProfile existing = iUserRepository.findById(userProfile.getIdUser());
             if (existing != null) {
                 if (!isCurrentUserAdmin()) {
@@ -148,6 +173,10 @@ public class UserService {
                     userProfile.setPasswordUser(existing.getPasswordUser());
                 } else {
                     userProfile.setPasswordUser(passwordEncoder.encode(userProfile.getPasswordUser()));
+                }
+                if ((userProfile.getUrlImg() == null || userProfile.getUrlImg().isEmpty())
+                        && (multipartFile == null || multipartFile.isEmpty())) {
+                    userProfile.setUrlImg(existing.getUrlImg());
                 }
             }
         }

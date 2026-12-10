@@ -15,6 +15,7 @@ import * as QRCode from 'qrcode';
 import { QrAccessService, QrModalTab } from '../../../core/services/qr-access.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { DashboardService } from '../../../core/services/dashboard.service';
+import { extractApiError } from '../../../core/utils/validation.utils';
 
 export interface CheckInResultCard {
   fullName: string;
@@ -283,7 +284,7 @@ export class QrAccessModal implements OnDestroy {
       },
       error: (err) => {
         this.isProcessing.set(false);
-        this.errorResult.set(err.error?.message || 'No se pudo validar el código QR de asistencia.');
+        this.errorResult.set(extractApiError(err, 'No se pudo validar el código QR de asistencia.'));
       }
     });
   }

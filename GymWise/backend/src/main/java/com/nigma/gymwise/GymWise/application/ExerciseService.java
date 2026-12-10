@@ -21,23 +21,45 @@ public class ExerciseService {
     }
 
     public Exercise save(Exercise exercise, MultipartFile image, MultipartFile video) throws IOException {
+        if (exercise == null || exercise.getName() == null || exercise.getName().isBlank()) {
+            throw new IllegalArgumentException("El nombre del ejercicio es obligatorio.");
+        }
+        String normalizedName = exercise.getName().trim();
+        exercise.setName(normalizedName);
+        if (exercise.getTargetMuscle() == null || exercise.getTargetMuscle().isBlank()) {
+            throw new IllegalArgumentException("El grupo muscular objetivo es obligatorio.");
+        }
+        exercise.setTargetMuscle(exercise.getTargetMuscle().trim());
+
         final Integer id = exercise.getId();
         final boolean isUpdate = (id != null && id > 0);
+        boolean duplicate = repository.findAll().stream()
+                .anyMatch(existing -> existing.getName() != null
+                        && existing.getName().trim().equalsIgnoreCase(normalizedName)
+                        && (!isUpdate || !existing.getId().equals(id)));
+        if (duplicate) {
+            throw new IllegalArgumentException("Ya existe un ejercicio registrado con el nombre '" + normalizedName + "'.");
+        }
 
         if (isUpdate) {
-            if (image != null) {
-                exercise.setUrlImg(uploadFile.upload(image));
+            Optional<Exercise> existingOpt = repository.findById(id);
+            if (existingOpt.isEmpty()) {
+                throw new IllegalArgumentException("El ejercicio que intentas actualizar no existe.");
             }
-            if (video != null) {
-                exercise.setUrlVideo(uploadFile.uploadVideo(video));
+            Exercise existing = existingOpt.get();
+            if (exercise.getUrlImg() == null || exercise.getUrlImg().isBlank()) {
+                exercise.setUrlImg(existing.getUrlImg());
             }
-        } else {
-            if (image != null) {
-                exercise.setUrlImg(uploadFile.upload(image));
+            if (exercise.getUrlVideo() == null || exercise.getUrlVideo().isBlank()) {
+                exercise.setUrlVideo(existing.getUrlVideo());
             }
-            if (video != null) {
-                exercise.setUrlVideo(uploadFile.uploadVideo(video));
-            }
+        }
+
+        if (image != null && !image.isEmpty()) {
+            exercise.setUrlImg(uploadFile.upload(image));
+        }
+        if (video != null && !video.isEmpty()) {
+            exercise.setUrlVideo(uploadFile.uploadVideo(video));
         }
 
         return repository.save(exercise);

@@ -6,6 +6,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { MachineService } from '../../core/services/machine.service';
 import { ClassService } from '../../core/services/class.service';
 import { PlatformService } from '../../core/services/platform.service';
+import { extractApiError } from '../../core/utils/validation.utils';
 import { environment } from '../../../environments/environment';
 import * as QRCode from 'qrcode';
 
@@ -16,16 +17,17 @@ export function minAgeValidator(minAge: number): ValidatorFn {
     }
     
     const birthDate = new Date(control.value);
+    const utcBirthDate = new Date(birthDate.getTime() + birthDate.getTimezoneOffset() * 60000);
     const today = new Date();
     
-    let age = today.getFullYear() - birthDate.getFullYear();
-    const m = today.getMonth() - birthDate.getMonth();
+    let age = today.getFullYear() - utcBirthDate.getFullYear();
+    const m = today.getMonth() - utcBirthDate.getMonth();
     
-    if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
+    if (m < 0 || (m === 0 && today.getDate() < utcBirthDate.getDate())) {
       age--;
     }
     
-    if (age < minAge) {
+    if (age < minAge || age > 120) {
       return { minAge: { requiredAge: minAge, actualAge: age } };
     }
     
@@ -353,14 +355,25 @@ export class Landing implements OnInit {
       });
     } else {
       if (this.registerForm.invalid) {
-        this.errorMessage.set('Por favor completa todos los campos correctamente.');
+        this.registerForm.markAllAsTouched();
+        this.errorMessage.set('Por favor completa todos los campos correctamente (mayor de 13 años).');
         return;
       }
       
       this.isLoading.set(true);
       this.errorMessage.set(null);
+
+      const raw = this.registerForm.getRawValue();
+      const payload = {
+        ...raw,
+        nDocument: raw.nDocument.trim(),
+        nameUser: raw.nameUser.trim(),
+        lastName: raw.lastName.trim(),
+        email: raw.email.trim().toLowerCase(),
+        phoneNumber: raw.phoneNumber.trim()
+      };
       
-      this.authService.register(this.registerForm.getRawValue(), this.selectedFile).subscribe({
+      this.authService.register(payload, this.selectedFile).subscribe({
         next: () => {
           this.isLoading.set(false);
           this.isLoginMode.set(true);
@@ -368,8 +381,8 @@ export class Landing implements OnInit {
           this.selectedFile = null;
           this.selectedFileName.set('');
         },
-        error: () => {
-          this.errorMessage.set('No se pudo completar el registro. Verifica tus datos.');
+        error: (err) => {
+          this.errorMessage.set(extractApiError(err, 'No se pudo completar el registro. Verifica tus datos.'));
           this.isLoading.set(false);
         }
       });

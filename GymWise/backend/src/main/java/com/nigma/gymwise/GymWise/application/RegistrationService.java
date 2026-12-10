@@ -19,7 +19,11 @@ public class RegistrationService {
 
     @Transactional
     public UserProfile register(UserProfile userProfile, org.springframework.web.multipart.MultipartFile multipartFile) throws java.io.IOException {
-        userProfile.setGender(UserService.normalizeGender(userProfile.getGender()));
+        if (userProfile != null) {
+            userProfile.setIdUser(null);
+        }
+        UserService.validateAndPrepareProfile(userProfile, iUserRepository, true);
+
         if (multipartFile != null && !multipartFile.isEmpty()) {
             userProfile.setUrlImg(uploadFile.upload(multipartFile));
         } else if (userProfile.getUrlImg() == null || userProfile.getUrlImg().isEmpty()) {

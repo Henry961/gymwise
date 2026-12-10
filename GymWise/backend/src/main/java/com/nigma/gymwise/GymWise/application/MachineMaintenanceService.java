@@ -1,5 +1,6 @@
 package com.nigma.gymwise.GymWise.application;
 
+import com.nigma.gymwise.GymWise.domain.port.IExerciseMachineRepository;
 import com.nigma.gymwise.GymWise.infrastructure.adapter.IMachineMaintenanceCrudRepository;
 import com.nigma.gymwise.GymWise.infrastructure.entity.MachineMaintenanceEntity;
 import org.springframework.stereotype.Service;
@@ -8,14 +9,21 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @Service
 public class MachineMaintenanceService {
 
-    private final IMachineMaintenanceCrudRepository maintenanceRepository;
+    private static final Set<String> VALID_PRIORITIES = Set.of("HIGH", "MEDIUM", "LOW");
+    private static final Set<String> VALID_STATUSES = Set.of("REPORTED", "IN_PROGRESS", "RESOLVED");
 
-    public MachineMaintenanceService(IMachineMaintenanceCrudRepository maintenanceRepository) {
+    private final IMachineMaintenanceCrudRepository maintenanceRepository;
+    private final IExerciseMachineRepository machineRepository;
+
+    public MachineMaintenanceService(IMachineMaintenanceCrudRepository maintenanceRepository,
+                                     IExerciseMachineRepository machineRepository) {
         this.maintenanceRepository = maintenanceRepository;
+        this.machineRepository = machineRepository;
     }
 
     @Transactional(readOnly = true)
@@ -40,17 +48,35 @@ public class MachineMaintenanceService {
 
     @Transactional
     public MachineMaintenanceEntity createAlert(MachineMaintenanceEntity entity) {
+        if (entity == null || entity.getMachineId() == null) {
+            throw new IllegalArgumentException("El ID de la máquina es obligatorio.");
+        }
+        if (machineRepository.findById(entity.getMachineId()).isEmpty()) {
+            throw new IllegalArgumentException("La máquina especificada (#" + entity.getMachineId() + ") no existe.");
+        }
+        if (entity.getIssueDescription() == null || entity.getIssueDescription().trim().length() < 3) {
+            throw new IllegalArgumentException("La descripción de la falla debe tener al menos 3 caracteres.");
+        }
+        entity.setIssueDescription(entity.getIssueDescription().trim());
+
         if (entity.getReportedAt() == null) {
             entity.setReportedAt(LocalDateTime.now());
         }
-        if (entity.getStatus() == null || entity.getStatus().isBlank()) {
-            entity.setStatus("REPORTED");
+        String normalizedStatus = (entity.getStatus() == null || entity.getStatus().isBlank())
+                ? "REPORTED"
+                : entity.getStatus().trim().toUpperCase();
+        if (!VALID_STATUSES.contains(normalizedStatus)) {
+            throw new IllegalArgumentException("Estado de mantenimiento inválido: " + entity.getStatus());
         }
-        if (entity.getPriority() == null || entity.getPriority().isBlank()) {
-            entity.setPriority("MEDIUM");
+        entity.setStatus(normalizedStatus);
+
+        String normalizedPriority = (entity.getPriority() == null || entity.getPriority().isBlank())
+                ? "MEDIUM"
+                : entity.getPriority().trim().toUpperCase();
+        if (!VALID_PRIORITIES.contains(normalizedPriority)) {
+            throw new IllegalArgumentException("Prioridad inválida (usa HIGH, MEDIUM o LOW): " + entity.getPriority());
         }
-        // Normalize priority to uppercase (HIGH, MEDIUM, LOW)
-        entity.setPriority(entity.getPriority().toUpperCase());
+        entity.setPriority(normalizedPriority);
         return maintenanceRepository.save(entity);
     }
 
@@ -65,9 +91,16 @@ public class MachineMaintenanceService {
 
     @Transactional
     public Optional<MachineMaintenanceEntity> updateStatus(Integer id, String status) {
+        if (status == null || status.isBlank()) {
+            throw new IllegalArgumentException("El estado es obligatorio.");
+        }
+        String normalizedStatus = status.trim().toUpperCase();
+        if (!VALID_STATUSES.contains(normalizedStatus)) {
+            throw new IllegalArgumentException("Estado de mantenimiento inválido: " + status);
+        }
         return maintenanceRepository.findById(id).map(alert -> {
-            alert.setStatus(status.toUpperCase());
-            if ("RESOLVED".equalsIgnoreCase(status)) {
+            alert.setStatus(normalizedStatus);
+            if ("RESOLVED".equals(normalizedStatus)) {
                 alert.setResolvedAt(LocalDateTime.now());
             } else {
                 alert.setResolvedAt(null);

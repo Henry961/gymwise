@@ -1,6 +1,7 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, FormBuilder, FormGroup, ReactiveFormsModule, Validators, AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
+import { extractApiError } from '../../core/utils/validation.utils';
 import { UserService, TypeDocument, Rol } from '../../core/services/user.service';
 import { AuthService } from '../../core/services/auth.service';
 import { DashboardService, ClientBiometrics, ClientActiveRoutine } from '../../core/services/dashboard.service';
@@ -235,7 +236,7 @@ export class Members implements OnInit {
       error: (err) => {
         this.savingBio.set(false);
         this.generatingAi.set(false);
-        this.bioFeedback.set(err.error?.message || 'Error al guardar las medidas.');
+        this.bioFeedback.set(extractApiError(err, 'Error al guardar las medidas.'));
       }
     });
   }
@@ -248,7 +249,7 @@ export class Members implements OnInit {
         alert(res.message || `¡Check-in registrado para ${member.nameUser}!`);
       },
       error: (err) => {
-        alert(err.error?.message || 'No se pudo registrar el check-in.');
+        alert(extractApiError(err, 'No se pudo registrar el check-in.'));
       }
     });
   }
@@ -388,10 +389,20 @@ export class Members implements OnInit {
   errorMessage = signal<string>('');
 
   saveMember() {
-    if (this.memberForm.invalid) return;
+    if (this.memberForm.invalid) {
+      this.memberForm.markAllAsTouched();
+      return;
+    }
     this.errorMessage.set('');
 
-    const formValue = this.memberForm.value;
+    const formValue = {
+      ...this.memberForm.value,
+      nDocument: String(this.memberForm.value.nDocument || '').trim(),
+      nameUser: String(this.memberForm.value.nameUser || '').trim(),
+      lastName: String(this.memberForm.value.lastName || '').trim(),
+      email: String(this.memberForm.value.email || '').trim().toLowerCase(),
+      phoneNumber: String(this.memberForm.value.phoneNumber || '').trim()
+    };
     
     if (this.isEditing() && this.currentMemberId()) {
       if (!formValue.passwordUser) {
@@ -404,15 +415,7 @@ export class Members implements OnInit {
         },
         error: (err) => {
           console.error('Error updating member', err);
-          let msg = 'Ocurrió un error al actualizar el miembro.';
-          if (err.error?.errors && Array.isArray(err.error.errors)) {
-            msg = err.error.errors.map((e: any) => e.defaultMessage).join(', ');
-          } else if (err.error?.message) {
-            msg = err.error.message;
-          } else if (typeof err.error === 'string') {
-            msg = err.error;
-          }
-          this.errorMessage.set(msg);
+          this.errorMessage.set(extractApiError(err, 'Ocurrió un error al actualizar el miembro.'));
         }
       });
     } else {
@@ -423,15 +426,7 @@ export class Members implements OnInit {
         },
         error: (err) => {
           console.error('Error saving member', err);
-          let msg = 'Ocurrió un error al guardar el miembro.';
-          if (err.error?.errors && Array.isArray(err.error.errors)) {
-            msg = err.error.errors.map((e: any) => e.defaultMessage).join(', ');
-          } else if (err.error?.message) {
-            msg = err.error.message;
-          } else if (typeof err.error === 'string') {
-            msg = err.error;
-          }
-          this.errorMessage.set(msg);
+          this.errorMessage.set(extractApiError(err, 'Ocurrió un error al guardar el miembro.'));
         }
       });
     }
@@ -444,7 +439,7 @@ export class Members implements OnInit {
         next: () => this.loadMembers(),
         error: (err) => {
           console.error('Error deleting member', err);
-          alert(err.error?.error || 'Error al intentar eliminar el registro.');
+          alert(extractApiError(err, 'Error al intentar eliminar el registro.'));
         }
       });
     }

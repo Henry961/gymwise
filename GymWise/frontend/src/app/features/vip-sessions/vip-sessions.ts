@@ -1,4 +1,5 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { extractApiError } from '../../core/utils/validation.utils';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -520,6 +521,19 @@ export class VipSessions implements OnInit {
 
     const targetTrainerId = Number(this.sessionForm.trainerId);
     const targetUserId = Number(this.sessionForm.userId);
+    if (!targetUserId || !targetTrainerId || !this.sessionForm.sessionDate || !this.sessionForm.startTime) {
+      this.modalError.set('Completa socio, entrenador, fecha y hora de inicio.');
+      this.modalSubmitting.set(false);
+      return;
+    }
+
+    const todayLocal = new Date();
+    const todayStr = `${todayLocal.getFullYear()}-${String(todayLocal.getMonth() + 1).padStart(2, '0')}-${String(todayLocal.getDate()).padStart(2, '0')}`;
+    if (!this.isEditing() && this.sessionForm.sessionDate < todayStr) {
+      this.modalError.set('No puedes agendar una sesión VIP en una fecha pasada.');
+      this.modalSubmitting.set(false);
+      return;
+    }
 
     // Validate that trainer is not duplicated at this exact hour
     if (this.isTrainerBusy(targetTrainerId, this.sessionForm.sessionDate, this.sessionForm.startTime, this.editingSessionId())) {
@@ -559,7 +573,7 @@ export class VipSessions implements OnInit {
         },
         error: (err) => {
           this.modalSubmitting.set(false);
-          this.modalError.set(err.error?.error || err.error?.message || err.message || 'Error al actualizar sesión.');
+          this.modalError.set(extractApiError(err, 'Error al actualizar sesión.'));
         }
       });
     } else {
@@ -585,7 +599,7 @@ export class VipSessions implements OnInit {
         },
         error: (err) => {
           this.modalSubmitting.set(false);
-          this.modalError.set(err.error?.error || err.error?.message || err.message || 'Error al agendar sesión.');
+          this.modalError.set(extractApiError(err, 'Error al agendar sesión.'));
         }
       });
     }

@@ -609,6 +609,15 @@ public class DashboardService {
         BigDecimal hip = toBigDecimal(payload.get("hip"));
         BigDecimal leftThigh = toBigDecimal(payload.get("leftThigh"));
 
+        validatePositiveMeasure(weight, "El peso", 20.0, 400.0);
+        validatePositiveMeasure(height, "La estatura", 0.5, 300.0);
+        validatePositiveMeasure(waist, "La cintura", 20.0, 250.0);
+        validatePositiveMeasure(chest, "El pecho", 20.0, 250.0);
+        validatePositiveMeasure(leftArm, "El brazo izquierdo", 10.0, 100.0);
+        validatePositiveMeasure(rightArm, "El brazo derecho", 10.0, 100.0);
+        validatePositiveMeasure(hip, "La cadera", 20.0, 250.0);
+        validatePositiveMeasure(leftThigh, "El muslo", 15.0, 150.0);
+
         if (weight != null || height != null || waist != null || chest != null || leftArm != null || hip != null) {
             UserMeasuresEntity m = new UserMeasuresEntity();
             m.setIdUser(userId);
@@ -688,12 +697,16 @@ public class DashboardService {
                         .map(MembershipTypeEntity::getNameMembership)
                         .orElse("Membresía General");
             }
-            if (mbs.getExpirationDate() != null && mbs.getExpirationDate().isBefore(LocalDate.now())) {
+            if (mbs.getExpirationDate() != null && mbs.getExpirationDate().isBefore(LocalDate.now(java.time.ZoneId.of("America/Bogota")))) {
                 mbsStatus = "VENCIDA";
             }
             if (Boolean.FALSE.equals(mbs.getActive())) {
                 mbsStatus = "INACTIVA";
             }
+        }
+        if ("VENCIDA".equals(mbsStatus) || "INACTIVA".equals(mbsStatus)) {
+            throw new IllegalStateException("Acceso denegado: la membresía de " + fullName
+                    + " se encuentra " + mbsStatus + ". Por favor renueva el plan para registrar ingreso.");
         }
 
         UserRecordEntity record = new UserRecordEntity();
@@ -735,6 +748,9 @@ public class DashboardService {
         }
 
         Integer membershipId = payload.get("membershipId") != null ? ((Number) payload.get("membershipId")).intValue() : 1;
+        if (membershipId < 1 || membershipId > 3) {
+            throw new IllegalArgumentException("El plan de membresía seleccionado no es válido.");
+        }
         String paymentMethod = payload.get("paymentMethod") != null ? String.valueOf(payload.get("paymentMethod")) : "PSE";
 
         long amountCOP = 35000L;
@@ -820,6 +836,14 @@ public class DashboardService {
             return new BigDecimal(String.valueOf(val).trim());
         } catch (Exception e) {
             return null;
+        }
+    }
+
+    private void validatePositiveMeasure(BigDecimal value, String label, double min, double max) {
+        if (value == null) return;
+        double d = value.doubleValue();
+        if (d < min || d > max) {
+            throw new IllegalArgumentException(label + " debe estar entre " + min + " y " + max + ".");
         }
     }
 }

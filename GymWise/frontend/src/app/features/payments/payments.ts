@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { PaymentService, PaymentTransaction, MemberAccountRow, CashPaymentCommand, PaymentOrderCommand, PseBank } from '../../core/services/payment.service';
 import { PlatformService } from '../../core/services/platform.service';
+import { extractApiError, validateOnlinePaymentInput } from '../../core/utils/validation.utils';
 import { environment } from '../../../environments/environment';
 import { forkJoin } from 'rxjs';
 
@@ -445,19 +446,28 @@ export class Payments implements OnInit {
   }
 
   proceedToPseBankPortal(): void {
-    if (!this.onlineForm.bankCode || !this.onlineForm.documentNumber || !this.onlineForm.customerEmail) {
-      alert('Por favor completa el banco, documento y correo electrónico.');
+    const err = validateOnlinePaymentInput({ ...this.onlineForm, paymentMethod: 'PSE' });
+    if (err) {
+      alert(err);
       return;
     }
     this.pseBankStep.set(true);
   }
 
   processDirectOnlinePayment(): void {
-    if (!this.onlineForm.userId || this.onlineForm.amount <= 0) return;
+    if (!this.onlineForm.userId || this.onlineForm.amount <= 0) {
+      alert('Selecciona un plan y monto válido.');
+      return;
+    }
+    const validationErr = validateOnlinePaymentInput(this.onlineForm);
+    if (validationErr) {
+      alert(validationErr);
+      return;
+    }
     this.isSubmitting.set(true);
 
     const rawCard = (this.onlineForm.cardNumber || '').replace(/\D/g, '');
-    const last4 = rawCard.length >= 4 ? rawCard.slice(-4) : '4242';
+    const last4 = rawCard.slice(-4);
 
     const payload: Record<string, any> = {
       userId: this.onlineForm.userId,
@@ -493,7 +503,7 @@ export class Payments implements OnInit {
       error: (err) => {
         console.error('Error processing direct online payment', err);
         this.isSubmitting.set(false);
-        alert('No se pudo procesar el pago en línea: ' + (err.error?.message || 'Verifica los datos e intenta nuevamente.'));
+        alert('No se pudo procesar el pago en línea: ' + extractApiError(err, 'Verifica los datos e intenta nuevamente.'));
       }
     });
   }

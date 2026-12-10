@@ -1,5 +1,6 @@
 package com.nigma.gymwise.GymWise.application;
 
+import com.nigma.gymwise.GymWise.infrastructure.adapter.IClassScheduleCrudRepository;
 import com.nigma.gymwise.GymWise.infrastructure.adapter.IMembershipTypeCrudRepository;
 import com.nigma.gymwise.GymWise.infrastructure.adapter.IUserCrudRepository;
 import com.nigma.gymwise.GymWise.infrastructure.adapter.IUserMembershipCrudRepository;
@@ -9,6 +10,7 @@ import com.nigma.gymwise.GymWise.infrastructure.dto.report.CreateVipSessionDTO;
 import com.nigma.gymwise.GymWise.infrastructure.dto.report.UpdateVipSessionDTO;
 import com.nigma.gymwise.GymWise.infrastructure.dto.report.VipClientDetailDTO;
 import com.nigma.gymwise.GymWise.infrastructure.dto.report.VipSessionDetailDTO;
+import com.nigma.gymwise.GymWise.infrastructure.entity.ClassScheduleEntity;
 import com.nigma.gymwise.GymWise.infrastructure.entity.MembershipTypeEntity;
 import com.nigma.gymwise.GymWise.infrastructure.entity.UserMembershipEntity;
 import com.nigma.gymwise.GymWise.infrastructure.entity.UserProfileEntity;
@@ -22,6 +24,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -32,7 +35,10 @@ import java.util.stream.StreamSupport;
 @RequiredArgsConstructor
 public class VipSessionService {
 
+    private static final ZoneId COLOMBIA_ZONE = ZoneId.of("America/Bogota");
+
     private final IVipTrainingSessionCrudRepository vipSessionRepo;
+    private final IClassScheduleCrudRepository scheduleRepo;
     private final IUserMembershipCrudRepository membershipRepo;
     private final IUserCrudRepository userRepo;
     private final IMembershipTypeCrudRepository membershipTypeRepo;
@@ -115,6 +121,11 @@ public class VipSessionService {
         if (dto.getUserId() == null || dto.getTrainerId() == null || dto.getSessionDate() == null || dto.getStartTime() == null) {
             throw new IllegalArgumentException("Todos los campos obligatorios deben proporcionarse (socio, entrenador, fecha y hora de inicio).");
         }
+        validateParticipants(dto.getUserId(), dto.getTrainerId());
+
+        if (dto.getSessionDate().isBefore(LocalDate.now(COLOMBIA_ZONE))) {
+            throw new IllegalArgumentException("No puedes agendar una sesión personalizada en una fecha pasada (" + dto.getSessionDate() + ").");
+        }
 
         // Validate client membership: General membership cannot have personal trainer or 1-on-1 sessions
         UserMembershipEntity clientMbs = membershipRepo.findByUserId(dto.getUserId())
@@ -133,7 +144,7 @@ public class VipSessionService {
         boolean isRecurring = Boolean.TRUE.equals(dto.getIsRecurring());
 
         if (!isRecurring) {
-            // Overlap checks for single session
+            // Overlap checks for single session (VIP + Group Classes)
             List<VipTrainingSessionEntity> overlappingTrainer = vipSessionRepo.findOverlappingTrainerSessions(
                     dto.getTrainerId(), dto.getSessionDate(), startTime, endTime, null);
             if (!overlappingTrainer.isEmpty()) {
@@ -145,6 +156,8 @@ public class VipSessionService {
             if (!overlappingClient.isEmpty()) {
                 throw new IllegalArgumentException("El socio ya tiene una sesión agendada que se cruza con este horario (" + startTime + " - " + endTime + ").");
             }
+
+            validateNoGroupClassConflict(dto.getUserId(), dto.getTrainerId(), dto.getSessionDate(), startTime, endTime);
 
             VipTrainingSessionEntity session = VipTrainingSessionEntity.builder()
                     .userId(dto.getUserId())
@@ -199,8 +212,9 @@ public class VipSessionService {
                         dto.getTrainerId(), currentDate, startTime, endTime, null);
                 List<VipTrainingSessionEntity> ovClient = vipSessionRepo.findOverlappingClientSessions(
                         dto.getUserId(), currentDate, startTime, endTime, null);
+                boolean hasGroupClassConflict = hasAnyGroupClassConflict(dto.getUserId(), dto.getTrainerId(), currentDate, startTime, endTime);
 
-                if (ovTrainer.isEmpty() && ovClient.isEmpty()) {
+                if (ovTrainer.isEmpty() && ovClient.isEmpty() && !hasGroupClassConflict) {
                     sessionsToSave.add(VipTrainingSessionEntity.builder()
                             .userId(dto.getUserId())
                             .trainerId(dto.getTrainerId())
@@ -215,8 +229,10 @@ public class VipSessionService {
                 } else if (currentDate.equals(dto.getSessionDate())) {
                     if (!ovTrainer.isEmpty()) {
                         throw new IllegalArgumentException("El entrenador ya tiene una sesión agendada que se cruza el " + currentDate + " a las " + startTime + ".");
-                    } else {
+                    } else if (!ovClient.isEmpty()) {
                         throw new IllegalArgumentException("El socio ya tiene una sesión agendada que se cruza el " + currentDate + " a las " + startTime + ".");
+                    } else {
+                        validateNoGroupClassConflict(dto.getUserId(), dto.getTrainerId(), currentDate, startTime, endTime);
                     }
                 }
             }
@@ -285,6 +301,11 @@ public class VipSessionService {
                 !targetUserId.equals(session.getUserId());
 
         if (timingChanged) {
+            validateParticipants(targetUserId, targetTrainerId);
+            if (!targetDate.equals(session.getSessionDate()) && targetDate.isBefore(LocalDate.now(COLOMBIA_ZONE))) {
+                throw new IllegalArgumentException("No puedes reprogramar la sesión a una fecha pasada (" + targetDate + ").");
+            }
+
             List<VipTrainingSessionEntity> overlappingTrainer = vipSessionRepo.findOverlappingTrainerSessions(
                     targetTrainerId, targetDate, targetStartTime, targetEndTime, session.getId());
             if (!overlappingTrainer.isEmpty()) {
@@ -296,6 +317,8 @@ public class VipSessionService {
             if (!overlappingClient.isEmpty()) {
                 throw new IllegalArgumentException("El socio ya tiene una sesión agendada que se cruza con este horario.");
             }
+
+            validateNoGroupClassConflict(targetUserId, targetTrainerId, targetDate, targetStartTime, targetEndTime);
         }
 
         session.setUserId(targetUserId);
@@ -379,7 +402,46 @@ public class VipSessionService {
         if (s.equals("AGENDADA") || s.equals("SCHEDULED")) {
             return "SCHEDULED";
         }
-        return s;
+        throw new IllegalArgumentException("Estado de sesión inválido: '" + status + "'.");
+    }
+
+    private void validateParticipants(Integer userId, Integer trainerId) {
+        if (userId.equals(trainerId)) {
+            throw new IllegalArgumentException("El socio y el entrenador no pueden ser el mismo usuario.");
+        }
+        userRepo.findById(trainerId).ifPresent(trainer -> {
+            if (trainer.getIdRol() != null && trainer.getIdRol() == 3) {
+                throw new IllegalArgumentException("Un usuario con rol Cliente no puede ser asignado como entrenador.");
+            }
+        });
+    }
+
+    private boolean hasAnyGroupClassConflict(Integer userId, Integer trainerId, LocalDate date, LocalTime startTime, LocalTime endTime) {
+        if (scheduleRepo == null) {
+            return false;
+        }
+        LocalDateTime slotStart = LocalDateTime.of(date, startTime);
+        LocalDateTime slotEnd = LocalDateTime.of(date, endTime);
+        if (!scheduleRepo.findSchedulesByInstructorBetween(trainerId, slotStart, slotEnd).isEmpty()) {
+            return true;
+        }
+        return !scheduleRepo.findOverlappingStudentSchedules(userId, slotStart, slotEnd).isEmpty();
+    }
+
+    private void validateNoGroupClassConflict(Integer userId, Integer trainerId, LocalDate date, LocalTime startTime, LocalTime endTime) {
+        if (scheduleRepo == null) {
+            return;
+        }
+        LocalDateTime slotStart = LocalDateTime.of(date, startTime);
+        LocalDateTime slotEnd = LocalDateTime.of(date, endTime);
+        List<ClassScheduleEntity> trainerClasses = scheduleRepo.findSchedulesByInstructorBetween(trainerId, slotStart, slotEnd);
+        if (!trainerClasses.isEmpty()) {
+            throw new IllegalArgumentException("El entrenador ya tiene una clase grupal programada en este horario (" + startTime + " - " + endTime + ").");
+        }
+        List<ClassScheduleEntity> clientClasses = scheduleRepo.findOverlappingStudentSchedules(userId, slotStart, slotEnd);
+        if (!clientClasses.isEmpty()) {
+            throw new IllegalArgumentException("El socio ya está inscrito en una clase grupal que se cruza con este horario (" + startTime + " - " + endTime + ").");
+        }
     }
 
     private void updateDedicatedTrainer(Integer userId, Integer trainerId) {
@@ -446,6 +508,11 @@ public class VipSessionService {
      */
     @Transactional
     public boolean assignDedicatedTrainer(AssignTrainerDTO dto) {
+        if (dto.getUserId() == null || dto.getTrainerId() == null) {
+            throw new IllegalArgumentException("El socio y el entrenador son obligatorios.");
+        }
+        validateParticipants(dto.getUserId(), dto.getTrainerId());
+
         UserMembershipEntity mbs = membershipRepo.findByUserId(dto.getUserId())
                 .orElseThrow(() -> new NoSuchElementException("No se encontró membresía registrada para el usuario #" + dto.getUserId()));
 

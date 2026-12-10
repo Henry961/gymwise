@@ -5,6 +5,7 @@ import { RouterModule, Router } from '@angular/router';
 import { DashboardService, ClientDashboardOverview } from '../../../../core/services/dashboard.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { QrAccessService } from '../../../../core/services/qr-access.service';
+import { extractApiError, validateOnlinePaymentInput } from '../../../../core/utils/validation.utils';
 import Chart from 'chart.js/auto';
 
 @Component({
@@ -215,8 +216,15 @@ export class ClientDashboard implements OnInit, AfterViewInit, OnDestroy {
   }
 
   proceedClientPseBank(): void {
-    if (!this.renewForm.bankCode || !this.renewForm.documentNumber) {
-      this.showFlashMessage('error', 'Completa el banco y tu número de documento para continuar a PSE.');
+    const err = validateOnlinePaymentInput({
+      paymentMethod: 'PSE',
+      bankCode: this.renewForm.bankCode,
+      documentNumber: this.renewForm.documentNumber,
+      customerEmail: this.clientOverview()?.email || '',
+      customerPhone: this.renewForm.customerPhone
+    });
+    if (err) {
+      this.showFlashMessage('error', err);
       return;
     }
     this.pseStep.set(true);
@@ -225,6 +233,15 @@ export class ClientDashboard implements OnInit, AfterViewInit, OnDestroy {
   saveBiometrics(generateRoutine: boolean) {
     const userId = this.clientOverview()?.userId || this.authService.getUserId();
     if (!userId) return;
+
+    if (this.bioForm.weight != null && (this.bioForm.weight < 20 || this.bioForm.weight > 400)) {
+      this.showFlashMessage('error', 'El peso debe estar entre 20 kg y 400 kg.');
+      return;
+    }
+    if (this.bioForm.height != null && (this.bioForm.height < 0.5 || this.bioForm.height > 300)) {
+      this.showFlashMessage('error', 'La estatura debe ser un valor positivo válido.');
+      return;
+    }
 
     if (generateRoutine) {
       this.isGeneratingAi.set(true);
@@ -248,7 +265,7 @@ export class ClientDashboard implements OnInit, AfterViewInit, OnDestroy {
       error: (err) => {
         this.isSavingBiometrics.set(false);
         this.isGeneratingAi.set(false);
-        this.showFlashMessage('error', err.error?.message || 'No se pudieron guardar las medidas.');
+        this.showFlashMessage('error', extractApiError(err, 'No se pudieron guardar las medidas.'));
       }
     });
   }
@@ -307,16 +324,24 @@ export class ClientDashboard implements OnInit, AfterViewInit, OnDestroy {
       },
       error: (err) => {
         this.isCheckingIn.set(false);
-        this.showFlashMessage('error', err.error?.message || 'Error al registrar asistencia.');
+        this.showFlashMessage('error', extractApiError(err, 'Error al registrar asistencia.'));
       }
     });
   }
 
   confirmOnlineRenewal() {
     if (this.isProcessingPayment()) return;
+    const validationErr = validateOnlinePaymentInput({
+      ...this.renewForm,
+      customerEmail: this.clientOverview()?.email || ''
+    });
+    if (validationErr) {
+      this.showFlashMessage('error', validationErr);
+      return;
+    }
     this.isProcessingPayment.set(true);
     const rawCard = (this.renewForm.cardNumber || '').replace(/\D/g, '');
-    const last4 = rawCard.length >= 4 ? rawCard.slice(-4) : '4242';
+    const last4 = rawCard.slice(-4);
 
     const payload = {
       ...this.renewForm,
@@ -336,7 +361,7 @@ export class ClientDashboard implements OnInit, AfterViewInit, OnDestroy {
       },
       error: (err) => {
         this.isProcessingPayment.set(false);
-        this.showFlashMessage('error', err.error?.message || 'Error al procesar el pago en línea.');
+        this.showFlashMessage('error', extractApiError(err, 'Error al procesar el pago en línea.'));
       }
     });
   }

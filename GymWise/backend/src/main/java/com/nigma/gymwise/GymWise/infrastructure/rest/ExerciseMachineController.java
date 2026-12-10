@@ -48,6 +48,7 @@ public class ExerciseMachineController {
 
     @PutMapping("/update/{id}")
     public ExerciseMachine update(@PathVariable Integer id, @RequestBody ExerciseMachine entity) throws IOException {
-        return exerciseMachineService.save(entity, null, null); // using save as update
+        entity.setPkIdMch(id);
+        return exerciseMachineService.save(entity, null, null);
     }
 }
