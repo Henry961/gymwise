@@ -44,6 +44,8 @@ class PaymentOrchestrationServiceTest {
     @Mock
     private IUserCrudRepository userCrudRepository;
     @Mock
+    private INotificationCrudRepository notificationRepository;
+    @Mock
     private PaymentGatewayFactory gatewayFactory;
     @Mock
     private PaymentGatewayProperties properties;
@@ -132,8 +134,11 @@ class PaymentOrchestrationServiceTest {
         savedPayment.setId(99);
 
         when(userCrudRepository.findById(10)).thenReturn(Optional.empty());
-        when(paymentCrudRepository.save(any(PaymentEntity.class))).thenReturn(savedPayment);
+        when(paymentCrudRepository.findByStatus("PENDING")).thenReturn(java.util.Collections.emptyList());
+        when(paymentCrudRepository.saveAndFlush(any(PaymentEntity.class))).thenReturn(savedPayment);
         when(userMembershipCrudRepository.findByUserId(10)).thenReturn(Optional.of(existingMembership));
+        when(userMembershipCrudRepository.saveAndFlush(any(UserMembershipEntity.class)))
+                .thenAnswer(inv -> inv.getArgument(0));
         when(transactionRepository.saveAndFlush(any(PaymentTransactionEntity.class)))
                 .thenAnswer(inv -> inv.getArgument(0));
         when(transactionRepository.save(any(PaymentTransactionEntity.class)))
@@ -153,7 +158,7 @@ class PaymentOrchestrationServiceTest {
         assertEquals(PaymentStatus.APPROVED, tx.getStatus());
 
         ArgumentCaptor<UserMembershipEntity> mbsCaptor = ArgumentCaptor.forClass(UserMembershipEntity.class);
-        verify(userMembershipCrudRepository).save(mbsCaptor.capture());
+        verify(userMembershipCrudRepository).saveAndFlush(mbsCaptor.capture());
         UserMembershipEntity updatedMbs = mbsCaptor.getValue();
 
         assertEquals(55, updatedMbs.getId(), "Debe reutilizar el ID de membresía existente");

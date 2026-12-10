@@ -60,6 +60,15 @@
       </div>
     </div>
 
+    <!-- Acceso y Escáner QR -->
+    <button
+      type="button"
+      class="icon-btn qr-topbar-btn glass-panel"
+      (click)="openQrAccess()"
+      title="Escáner y Carnet QR de Asistencia">
+      <span class="material-symbols-outlined">qr_code_scanner</span>
+    </button>
+
     <!-- Centro de Notificaciones -->
     <div class="notif-wrapper">
       <button type="button" class="icon-btn glass-panel" (click)="toggleNotifications()" title="Notificaciones">

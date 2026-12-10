@@ -1,0 +1,215 @@
+<div class="qr-modal-backdrop" *ngIf="qrAccess.isOpen()" (click)="closeModal()">
+  <div class="qr-modal-dialog glass-panel" (click)="$event.stopPropagation()">
+    <div class="qr-modal-header">
+      <div class="header-title">
+        <span class="material-symbols-outlined header-icon">qr_code_scanner</span>
+        <div>
+          <h3>Control de Acceso QR</h3>
+          <p>{{ isStaff() ? 'Escanea carnets de socios o proyecta el QR de sede' : 'Escanea el QR del gimnasio o muestra tu carnet digital' }}</p>
+        </div>
+      </div>
+      <button type="button" class="close-btn" (click)="closeModal()">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+
+    <div class="qr-tabs">
+      <button
+        type="button"
+        class="qr-tab-btn"
+        [class.active]="qrAccess.activeTab() === 'SCAN'"
+        (click)="switchTab('SCAN')">
+        <span class="material-symbols-outlined">photo_camera</span>
+        Escanear QR
+      </button>
+      <button
+        type="button"
+        class="qr-tab-btn"
+        [class.active]="qrAccess.activeTab() === 'CARD'"
+        (click)="switchTab('CARD')">
+        <span class="material-symbols-outlined">badge</span>
+        Mi Carnet QR
+      </button>
+      <button
+        *ngIf="isStaff()"
+        type="button"
+        class="qr-tab-btn"
+        [class.active]="qrAccess.activeTab() === 'SEDE'"
+        (click)="switchTab('SEDE')">
+        <span class="material-symbols-outlined">qr_code_2</span>
+        QR de Sede
+      </button>
+    </div>
+
+    <!-- TAB 1: CAMERA QR SCANNER -->
+    <div class="qr-tab-body" *ngIf="qrAccess.activeTab() === 'SCAN'">
+      <ng-container *ngIf="!checkInResult(); else resultTemplate">
+        <div class="scanner-viewport">
+          <video #videoElement playsinline muted></video>
+          <canvas #canvasElement class="hidden-canvas"></canvas>
+
+          <div class="scan-frame-overlay" *ngIf="cameraActive()">
+            <div class="scan-box">
+              <span class="corner tl"></span>
+              <span class="corner tr"></span>
+              <span class="corner bl"></span>
+              <span class="corner br"></span>
+              <div class="scan-laser"></div>
+            </div>
+            <p class="scan-hint">
+              {{ isStaff() ? 'Apunta al Carnet QR del socio' : 'Apunta al Código QR oficial de recepción GymWise' }}
+            </p>
+          </div>
+
+          <div class="camera-fallback-msg" *ngIf="!cameraActive()">
+            <span class="material-symbols-outlined">videocam_off</span>
+            <p>{{ cameraError() || 'Iniciando cámara del dispositivo...' }}</p>
+          </div>
+
+          <button
+            *ngIf="cameraActive()"
+            type="button"
+            class="flip-cam-btn"
+            (click)="toggleCameraFacing()"
+            title="Cambiar cámara frontal/trasera">
+            <span class="material-symbols-outlined">flip_camera_ios</span>
+          </button>
+        </div>
+
+        <div class="qr-error-alert" *ngIf="errorResult()">
+          <span class="material-symbols-outlined">error</span>
+          <span>{{ errorResult() }}</span>
+        </div>
+
+        <div class="scanner-actions-row">
+          <label class="photo-capture-btn">
+            <input
+              type="file"
+              accept="image/*"
+              capture="environment"
+              (change)="onQrImageSelected($event)"
+              hidden />
+            <span class="material-symbols-outlined">add_a_photo</span>
+            Capturar / Subir Foto QR
+          </label>
+
+          <button
+            *ngIf="!cameraActive()"
+            type="button"
+            class="retry-cam-btn"
+            (click)="startCamera()">
+            <span class="material-symbols-outlined">refresh</span>
+            Reintentar Cámara
+          </button>
+        </div>
+
+        <div class="manual-checkin-row" *ngIf="isStaff()">
+          <input
+            type="text"
+            [(ngModel)]="manualIdentifier"
+            (keydown.enter)="submitManualCheckIn()"
+            placeholder="O ingresa código GW-0042 / documento..." />
+          <button
+            type="button"
+            class="btn-manual-go"
+            [disabled]="!manualIdentifier.trim() || isProcessing()"
+            (click)="submitManualCheckIn()">
+            Validar
+          </button>
+        </div>
+      </ng-container>
+
+      <ng-template #resultTemplate>
+        <div class="checkin-success-card" *ngIf="checkInResult() as res">
+          <div class="verified-icon-ring">
+            <span class="material-symbols-outlined">verified</span>
+          </div>
+          <h4>{{ res.fullName }}</h4>
+          <span class="member-code-tag">{{ res.memberCode }}</span>
+
+          <div class="result-stats">
+            <div class="stat-pill">
+              <span class="lbl">Membresía</span>
+              <strong>{{ res.planName }}</strong>
+            </div>
+            <div class="stat-pill">
+              <span class="lbl">Estado</span>
+              <strong [class.active]="res.membershipStatus === 'ACTIVA'" [class.expired]="res.membershipStatus !== 'ACTIVA'">
+                {{ res.membershipStatus }}
+              </strong>
+            </div>
+            <div class="stat-pill">
+              <span class="lbl">Mes Actual</span>
+              <strong>#{{ res.attendancesThisMonth }} asistencias</strong>
+            </div>
+          </div>
+
+          <p class="res-msg">{{ res.message }}</p>
+
+          <div class="res-buttons">
+            <button type="button" class="btn-scan-again" (click)="resetScanner()">
+              <span class="material-symbols-outlined">qr_code_scanner</span>
+              Escanear Otro
+            </button>
+            <button type="button" class="btn-done" (click)="closeModal()">
+              Listo
+            </button>
+          </div>
+        </div>
+      </ng-template>
+    </div>
+
+    <!-- TAB 2: DIGITAL MEMBER QR ID CARD -->
+    <div class="qr-tab-body" *ngIf="qrAccess.activeTab() === 'CARD'">
+      <div class="digital-id-card">
+        <div class="id-card-top">
+          <span class="brand-chip">GYMWISE PASS</span>
+          <span class="role-chip">{{ authService.getRoleName() }}</span>
+        </div>
+
+        <div class="qr-white-box" *ngIf="memberQrDataUrl()">
+          <img [src]="memberQrDataUrl()" alt="Código QR de Socio GymWise" />
+        </div>
+
+        <div class="id-user-meta">
+          <h4>{{ authService.getUserName() }}</h4>
+          <span class="id-code">{{ memberCodeDisplay() }}</span>
+          <p>Presenta este código QR ante el entrenador o recepción para validar tu ingreso inmediato.</p>
+        </div>
+
+        <button
+          type="button"
+          class="btn-direct-checkin"
+          [disabled]="isProcessing()"
+          (click)="switchTab('SCAN'); executeCheckIn()">
+          <span class="material-symbols-outlined">how_to_reg</span>
+          {{ isProcessing() ? 'Registrando...' : 'Marcar Mi Asistencia Ahora' }}
+        </button>
+      </div>
+    </div>
+
+    <!-- TAB 3: OFFICIAL GYM ENTRANCE QR POSTER (STAFF) -->
+    <div class="qr-tab-body" *ngIf="qrAccess.activeTab() === 'SEDE' && isStaff()">
+      <div class="digital-id-card sede-poster">
+        <div class="id-card-top">
+          <span class="brand-chip">TOTEM DE ACCESO</span>
+          <span class="role-chip emerald">SEDE PRINCIPAL</span>
+        </div>
+
+        <div class="qr-white-box" *ngIf="sedeQrDataUrl()">
+          <img [src]="sedeQrDataUrl()" alt="Código QR Oficial de Sede GymWise" />
+        </div>
+
+        <div class="id-user-meta">
+          <h4>QR Oficial de Check-in en Sede</h4>
+          <p>Los socios pueden escanear este código con la cámara desde la App Móvil GymWise para registrar su entrada.</p>
+        </div>
+
+        <button type="button" class="btn-direct-checkin" (click)="downloadSedePoster()">
+          <span class="material-symbols-outlined">download</span>
+          Descargar Cartel QR (.PNG)
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

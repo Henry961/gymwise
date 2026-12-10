@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { PaymentService, PaymentTransaction, MemberAccountRow, CashPaymentCommand, PaymentOrderCommand, PseBank } from '../../core/services/payment.service';
+import { PlatformService } from '../../core/services/platform.service';
+import { environment } from '../../../environments/environment';
 import { forkJoin } from 'rxjs';
 
 @Component({
@@ -14,6 +16,7 @@ import { forkJoin } from 'rxjs';
 })
 export class Payments implements OnInit {
   private paymentService = inject(PaymentService);
+  private platformService = inject(PlatformService);
   private router = inject(Router);
 
   // Active Tab
@@ -511,7 +514,7 @@ export class Payments implements OnInit {
       customerPhone: this.onlineForm.customerPhone,
       customerDocument: this.onlineForm.documentNumber,
       customerDocumentType: this.onlineForm.documentType,
-      redirectUrl: 'http://localhost:4200/dashboard'
+      redirectUrl: `${environment.publicWebUrl}/dashboard`
     };
 
     this.paymentService.initiatePayment(command).subscribe({
@@ -551,10 +554,13 @@ export class Payments implements OnInit {
     const member = this.selectedMember();
     if (!link) return;
 
-    const text = encodeURIComponent(
-      `Hola ${member ? member.fullName : ''}, aquí tienes tu enlace oficial para pagar tu membresía de GymWise por PSE o Tarjeta de forma segura: ${link}`
+    const plainMsg = `Hola ${member ? member.fullName : ''}, aquí tienes tu enlace oficial para pagar tu membresía de GymWise por PSE o Tarjeta de forma segura: ${link}`;
+    const text = encodeURIComponent(plainMsg);
+    this.platformService.shareTextOrOpenUrl(
+      'Compartir enlace de pago GymWise',
+      plainMsg,
+      `https://api.whatsapp.com/send?text=${text}`
     );
-    window.open(`https://api.whatsapp.com/send?text=${text}`, '_blank');
   }
 
   // Action: Open Receipt Modal
@@ -635,6 +641,13 @@ export class Payments implements OnInit {
       : (tx?.reference ? String(tx.reference).trim() : 'Doc');
 
     const fileName = `${dateStr}_${cleanName}_${cleanDoc}_ReciboGymWise`;
+
+    if (this.platformService.isNative) {
+      const amountFormatted = tx ? this.formatCurrency((tx.amountInCents || 0) / 100, tx.currency) : '';
+      const summary = `Recibo Oficial GymWise\nReferencia: ${tx?.reference || 'N/A'}\nSocio: ${rawName}\nMonto: ${amountFormatted}\nEstado: ${tx?.status || 'APPROVED'}\nFecha: ${dateStr}`;
+      this.platformService.shareTextOrOpenUrl('Recibo GymWise', summary);
+      return;
+    }
 
     const originalTitle = document.title;
     document.title = fileName;

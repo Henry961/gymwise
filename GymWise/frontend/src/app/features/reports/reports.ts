@@ -17,6 +17,7 @@ import {
 } from '../../core/services/report.service';
 import { AuthService } from '../../core/services/auth.service';
 import { UserService } from '../../core/services/user.service';
+import { PlatformService } from '../../core/services/platform.service';
 import { UserProfile } from '../../core/models/user-profile.model';
 import * as ExcelJS from 'exceljs';
 
@@ -34,6 +35,7 @@ export class Reports implements OnInit {
   private reportService = inject(ReportService);
   private authService = inject(AuthService);
   private userService = inject(UserService);
+  private platformService = inject(PlatformService);
 
   // Active Category & Period
   activeCategory = signal<ReportCategory>('FINANCIAL');
@@ -430,6 +432,16 @@ export class Reports implements OnInit {
   exportPDF() {
     const filename = this.getSuggestedReportFilename();
     const html = this.generateExecutiveReportHtml(filename);
+
+    if (this.platformService.isNative) {
+      this.platformService.exportHtmlDocumentOrPrint(
+        filename,
+        html,
+        `Reporte Ejecutivo GymWise - ${this.getCategoryTitle()}`,
+        () => window.print()
+      );
+      return;
+    }
 
     // Save previous document title to restore it after print dialog closes
     const originalTitle = document.title;
@@ -2028,15 +2040,14 @@ export class Reports implements OnInit {
       sheet.autoFilter = { from: { row: 10, column: 1 }, to: { row: curRow - 1, column: 10 } };
     }
 
-    // Write buffer and trigger instant download in browser
+    // Write buffer and trigger native share (mobile APK/PWA) or instant download in browser
     const buffer = await workbook.xlsx.writeBuffer();
-    const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-    const url = window.URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = `${filename}.xlsx`;
-    anchor.click();
-    window.URL.revokeObjectURL(url);
+    await this.platformService.exportBinaryFile(
+      `${filename}.xlsx`,
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      buffer as ArrayBuffer,
+      `Reporte Excel GymWise - ${this.getCategoryTitle()}`
+    );
   }
 
   exportCSV() {

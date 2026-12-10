@@ -14,6 +14,12 @@
 
     <!-- Overlay backdrop for mobile/tablet drawer -->
     <div class="sidebar-backdrop" *ngIf="sidebarExpanded()" (click)="toggleSidebar()"></div>
+
+    <!-- Mobile Bottom Tab Bar (<= 768px) -->
+    <app-bottom-nav (openDrawer)="toggleSidebar()"></app-bottom-nav>
+
+    <!-- Global Camera QR Check-in & Digital Member Card Modal -->
+    <app-qr-access-modal></app-qr-access-modal>
   </div>
 </ng-container>
 

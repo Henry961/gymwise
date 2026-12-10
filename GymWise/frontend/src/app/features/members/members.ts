@@ -4,6 +4,7 @@ import { FormsModule, FormBuilder, FormGroup, ReactiveFormsModule, Validators, A
 import { UserService, TypeDocument, Rol } from '../../core/services/user.service';
 import { AuthService } from '../../core/services/auth.service';
 import { DashboardService, ClientBiometrics, ClientActiveRoutine } from '../../core/services/dashboard.service';
+import { QrAccessService } from '../../core/services/qr-access.service';
 import { UserProfile } from '../../core/models/user-profile.model';
 
 export function minAgeValidator(minAge: number): ValidatorFn {
@@ -42,6 +43,7 @@ export class Members implements OnInit {
   private userService = inject(UserService);
   private authService = inject(AuthService);
   private dashboardService = inject(DashboardService);
+  readonly qrAccess = inject(QrAccessService);
   private fb = inject(FormBuilder);
   
   members = signal<UserProfile[]>([]);
@@ -288,6 +290,7 @@ export class Members implements OnInit {
       this.currentMemberId.set(member.idUser!);
       this.memberForm.patchValue({
         ...member,
+        gender: this.formatGender(member.gender),
         passwordUser: '' 
       });
       this.memberForm.get('passwordUser')?.clearValidators();
@@ -321,6 +324,14 @@ export class Members implements OnInit {
       this.memberForm.get(controlName)?.setValue(cleanValue, { emitEvent: false });
       input.value = cleanValue;
     }
+  }
+
+  formatGender(gender: string | null | undefined): string {
+    if (!gender) return '';
+    const clean = gender.trim().toUpperCase();
+    if (clean === 'M' || clean === 'MASCULINO' || clean === 'MALE') return 'Masculino';
+    if (clean === 'F' || clean === 'FEMENINO' || clean === 'FEMALE') return 'Femenino';
+    return gender.trim();
   }
 
   getRoleName(idRol: number | undefined): string {

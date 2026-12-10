@@ -12,6 +12,9 @@ import com.nigma.gymwise.GymWise.infrastructure.entity.UserProfileEntity;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
 import java.util.Map;
@@ -45,8 +48,10 @@ public class ClassController {
     public GymClassEntity saveCatalogMultipart(
             @RequestPart("gymClass") String gymClassJson,
             @RequestPart(value = "image", required = false) org.springframework.web.multipart.MultipartFile image) throws java.io.IOException {
-        com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
-        mapper.configure(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+        ObjectMapper mapper = JsonMapper.builder()
+                .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+                .findAndAddModules()
+                .build();
         GymClassEntity entity = mapper.readValue(gymClassJson, GymClassEntity.class);
         return classService.saveGymClass(entity, image);
     }

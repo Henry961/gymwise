@@ -1,26 +1,29 @@
 package com.nigma.gymwise.GymWise.application;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.nigma.gymwise.GymWise.domain.model.UserProfile;
 import com.nigma.gymwise.GymWise.domain.port.IUserRepository;
 import com.nigma.gymwise.GymWise.infrastructure.adapter.IUserCrudRepository;
 import com.nigma.gymwise.GymWise.infrastructure.dto.FindDataPlanUserDTO;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 import lombok.Data;
+
+import java.time.Duration;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -44,9 +47,37 @@ import java.util.Map;
 @Slf4j
 public class UserService {
 
+    public static String normalizeGender(String gender) {
+        if (gender == null || gender.isBlank()) {
+            return gender;
+        }
+        String clean = gender.trim();
+        if ("M".equalsIgnoreCase(clean) || "Masculino".equalsIgnoreCase(clean) || "Male".equalsIgnoreCase(clean)) {
+            return "Masculino";
+        }
+        if ("F".equalsIgnoreCase(clean) || "Femenino".equalsIgnoreCase(clean) || "Female".equalsIgnoreCase(clean)) {
+            return "Femenino";
+        }
+        return clean;
+    }
+
+    @EventListener(ApplicationReadyEvent.class)
+    public void normalizeLegacyGenderRecordsOnStartup() {
+        try {
+            int updatedMales = iUserCrudRepository.normalizeMaleGenders();
+            int updatedFemales = iUserCrudRepository.normalizeFemaleGenders();
+            if (updatedMales > 0 || updatedFemales > 0) {
+                log.info("Normalización de género completada en BD: {} -> Masculino, {} -> Femenino", updatedMales, updatedFemales);
+            }
+        } catch (Exception e) {
+            log.warn("No se pudo ejecutar la normalización inicial de género: {}", e.getMessage());
+        }
+    }
+
     // [4] Métodos existentes de gestión de usuarios
     @Transactional
     public UserProfile save(UserProfile userProfile, org.springframework.web.multipart.MultipartFile multipartFile) throws java.io.IOException {
+        userProfile.setGender(normalizeGender(userProfile.getGender()));
         if (multipartFile != null && !multipartFile.isEmpty()) {
             userProfile.setUrlImg(uploadFile.upload(multipartFile));
         }
@@ -149,6 +180,7 @@ public class UserService {
     @Transactional(readOnly = true)
     public List<UserProfile> findAll() {
         List<UserProfile> allUsers = iUserRepository.findAll();
+        allUsers.forEach(u -> u.setGender(normalizeGender(u.getGender())));
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication != null) {
             boolean isTrainer = authentication.getAuthorities().stream()
@@ -236,8 +268,8 @@ public class UserService {
     private final IUserPreferencesCrudRepository userPreferencesCrudRepository;
     private final IIaRecommendationCrudRepository iaRecommendationCrudRepository;
 
-    private final RestTemplate restTemplate;
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final RestClient restClient;
+    private final ObjectMapper objectMapper = JsonMapper.builder().findAndAddModules().build();
     private final Pattern numberPattern = Pattern.compile("\\d+(\\s*-\\s*\\d+)?");
 
     @Value("${gemini.api.key}")
@@ -319,9 +351,9 @@ public class UserService {
         this.iaRecommendationCrudRepository = iaRecommendationCrudRepository;
 
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
-        requestFactory.setConnectTimeout(5000);
-        requestFactory.setReadTimeout(25000);
-        this.restTemplate = new RestTemplate(requestFactory);
+        requestFactory.setConnectTimeout(Duration.ofMillis(5000));
+        requestFactory.setReadTimeout(Duration.ofMillis(25000));
+        this.restClient = RestClient.builder().requestFactory(requestFactory).build();
     }
 
     @Scheduled(cron = "${gymwise.scheduling.routine-cron:0 0 8 * * ?}")
@@ -700,7 +732,7 @@ public class UserService {
     }
 
     public WorkoutPlan generarPlan(String email, FindDataPlanUserDTO findDataPlanUserDTO)
-            throws JsonProcessingException {
+            throws JacksonException {
         // Método retrocompatible con FindDataPlanUserDTO
         UserProfile user = findByEmail(email);
         UserPreferencesEntity preferences = (user != null)
@@ -769,16 +801,15 @@ public class UserService {
         );
         String requestBody = objectMapper.writeValueAsString(payloadMap);
 
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-
-        return restTemplate.postForObject(
-                url,
-                new HttpEntity<>(requestBody, headers),
-                String.class);
+        return restClient.post()
+                .uri(url)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(requestBody)
+                .retrieve()
+                .body(String.class);
     }
 
-    private WorkoutPlan parsearRespuesta(String jsonResponse) throws JsonProcessingException {
+    private WorkoutPlan parsearRespuesta(String jsonResponse) throws JacksonException {
         if (jsonResponse == null || jsonResponse.trim().isEmpty()) {
             throw new IllegalArgumentException("La respuesta de Gemini fue nula o vacía.");
         }
@@ -794,7 +825,7 @@ public class UserService {
                 .path("parts")
                 .get(0)
                 .path("text")
-                .asText();
+                .asString();
 
         // Limpieza de posibles bloques markdown que el modelo agregue
         String cleanedContent = content

@@ -1,0 +1,103 @@
+:host {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  :host {
+    display: block;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 900;
+    pointer-events: none;
+  }
+
+  .mobile-bottom-nav {
+    pointer-events: auto;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: center;
+    background: rgba(11, 15, 25, 0.94);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-top: 1px solid rgba(255, 255, 255, 0.09);
+    box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.55);
+    padding: 0.35rem 0.35rem calc(0.4rem + env(safe-area-inset-bottom, 0px));
+    min-height: calc(64px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .bottom-nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.18rem;
+    padding: 0.3rem 0.15rem;
+    color: #94a3b8;
+    text-decoration: none;
+    background: transparent;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: color 0.18s ease, transform 0.15s ease;
+    -webkit-tap-highlight-color: transparent;
+    min-width: 0;
+
+    .nav-icon {
+      font-size: 1.38rem;
+      transition: transform 0.18s ease, color 0.18s ease;
+    }
+
+    .nav-label {
+      font-size: 0.66rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    &.active {
+      color: #818cf8;
+
+      .nav-icon {
+        color: #818cf8;
+        transform: translateY(-1px);
+      }
+    }
+
+    &:active {
+      transform: scale(0.95);
+    }
+
+    &.qr-fab-item {
+      position: relative;
+      color: #e2e8f0;
+      margin-top: -16px;
+
+      .fab-circle {
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, #6366f1 0%, #ec4899 100%);
+        box-shadow: 0 6px 18px rgba(99, 102, 241, 0.5), 0 0 0 4px rgba(11, 15, 25, 0.95);
+        margin-bottom: 0.1rem;
+
+        .nav-icon {
+          color: #ffffff;
+          font-size: 1.45rem;
+        }
+      }
+
+      .nav-label {
+        color: #cbd5e1;
+        font-weight: 700;
+      }
+    }
+  }
+}

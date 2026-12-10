@@ -2,6 +2,7 @@ import { Component, input, output, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
+import { PlatformService } from '../../services/platform.service';
 
 @Component({
   selector: 'app-sidebar',
@@ -11,6 +12,7 @@ import { AuthService } from '../../services/auth.service';
 })
 export class Sidebar {
   private authService = inject(AuthService);
+  private platformService = inject(PlatformService);
   private router = inject(Router);
 
   expanded = input.required<boolean>();
@@ -55,6 +57,6 @@ export class Sidebar {
 
   logout() {
     this.authService.logout();
-    this.router.navigate(['/']);
+    this.router.navigate([this.platformService.isInstalledApp ? '/login' : '/']);
   }
 }

@@ -7,12 +7,13 @@
 }
 
 .topbar {
-  height: var(--header-height);
+  min-height: calc(var(--header-height) + env(safe-area-inset-top, 0px));
+  height: auto;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 2rem;
+  padding: env(safe-area-inset-top, 0px) 2rem 0 2rem;
   border-bottom: 1px solid var(--border-color);
   position: relative;
   z-index: 40;
@@ -294,6 +295,16 @@
         color: var(--text-primary);
         transform: translateY(-2px);
       }
+
+      &.qr-topbar-btn {
+        color: #a5b4fc;
+        border-color: rgba(99, 102, 241, 0.3);
+
+        &:hover {
+          color: #ffffff;
+          background: rgba(99, 102, 241, 0.22);
+        }
+      }
       
       .notification-badge {
         position: absolute;
@@ -322,9 +333,9 @@
 @media (max-width: 768px) {
   .topbar {
     height: auto;
-    min-height: var(--header-height);
+    min-height: calc(64px + env(safe-area-inset-top, 0px));
     flex-shrink: 0;
-    padding: 0.65rem 0.85rem;
+    padding: calc(0.55rem + env(safe-area-inset-top, 0px)) 0.85rem 0.55rem 0.85rem;
 
     .topbar-left {
       gap: 0.5rem;

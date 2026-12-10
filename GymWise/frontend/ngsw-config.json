@@ -1,0 +1,47 @@
+{
+  "$schema": "./node_modules/@angular/service-worker/config/schema.json",
+  "index": "/index.html",
+  "assetGroups": [
+    {
+      "name": "app",
+      "installMode": "prefetch",
+      "resources": {
+        "files": [
+          "/favicon.ico",
+          "/index.html",
+          "/manifest.webmanifest",
+          "/*.css",
+          "/*.js"
+        ]
+      }
+    },
+    {
+      "name": "assets",
+      "installMode": "lazy",
+      "updateMode": "prefetch",
+      "resources": {
+        "files": [
+          "/assets/**",
+          "/icons/**",
+          "!/**/downloads/**",
+          "!**/*.apk"
+        ]
+      }
+    }
+  ],
+  "dataGroups": [
+    {
+      "name": "public-catalog-cache",
+      "urls": [
+        "https://backend-production-95c95.up.railway.app/api/classes/catalog",
+        "https://backend-production-95c95.up.railway.app/api/exercisemachine/findAll"
+      ],
+      "cacheConfig": {
+        "strategy": "freshness",
+        "maxSize": 20,
+        "maxAge": "1d",
+        "timeout": "5s"
+      }
+    }
+  ]
+}

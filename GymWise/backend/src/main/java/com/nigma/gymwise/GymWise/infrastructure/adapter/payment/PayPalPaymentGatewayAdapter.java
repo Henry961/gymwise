@@ -1,7 +1,7 @@
 package com.nigma.gymwise.GymWise.infrastructure.adapter.payment;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.nigma.gymwise.GymWise.domain.model.payment.PaymentGateway;
 import com.nigma.gymwise.GymWise.domain.model.payment.PaymentMethod;
 import com.nigma.gymwise.GymWise.domain.model.payment.PaymentStatus;
@@ -51,7 +51,8 @@ public class PayPalPaymentGatewayAdapter implements PaymentGatewayService {
         String orderId = "PAYPAL-ORD-" + UUID.randomUUID().toString().substring(0, 18).toUpperCase();
 
         // Redirect URL to GymWise Direct Checkout Portal
-        String redirectUrl = "http://localhost:4200/checkout/" + request.reference();
+        String baseUrl = properties.resolveCheckoutBaseUrl(request.redirectUrl());
+        String redirectUrl = baseUrl + "/checkout/" + request.reference();
 
         Map<String, Object> raw = new HashMap<>();
         raw.put("orderId", orderId);
@@ -96,16 +97,16 @@ public class PayPalPaymentGatewayAdapter implements PaymentGatewayService {
             }
 
             JsonNode root = objectMapper.readTree(rawPayload);
-            String eventId = root.path("id").asText(transmissionId);
-            String eventType = root.path("event_type").asText("unknown");
+            String eventId = root.path("id").asString(transmissionId);
+            String eventType = root.path("event_type").asString("unknown");
 
             JsonNode resource = root.path("resource");
-            String customId = resource.path("custom_id").asText(null);
-            String invoiceId = resource.path("invoice_id").asText(null);
+            String customId = resource.path("custom_id").asString(null);
+            String invoiceId = resource.path("invoice_id").asString(null);
             String reference = customId != null ? customId : invoiceId;
 
-            String paypalTxId = resource.path("id").asText();
-            String paypalStatus = resource.path("status").asText();
+            String paypalTxId = resource.path("id").asString("");
+            String paypalStatus = resource.path("status").asString("");
 
             PaymentStatus normalizedStatus = mapPayPalStatus(eventType, paypalStatus);
 
@@ -113,8 +114,8 @@ public class PayPalPaymentGatewayAdapter implements PaymentGatewayService {
             String currency = "USD";
             JsonNode amountNode = resource.path("amount");
             if (!amountNode.isMissingNode()) {
-                String valStr = amountNode.path("value").asText("0");
-                currency = amountNode.path("currency_code").asText("USD");
+                String valStr = amountNode.path("value").asString("0");
+                currency = amountNode.path("currency_code").asString("USD");
                 BigDecimal major = new BigDecimal(valStr);
                 amountInCents = major.multiply(BigDecimal.valueOf(100)).longValue();
             }

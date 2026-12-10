@@ -1,9 +1,10 @@
-import { Component, OnInit, AfterViewInit, OnDestroy, ElementRef, ViewChild, inject, signal } from '@angular/core';
+import { Component, OnInit, AfterViewInit, OnDestroy, ElementRef, ViewChild, inject, signal, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule, Router } from '@angular/router';
 import { DashboardService, ClientDashboardOverview } from '../../../../core/services/dashboard.service';
 import { AuthService } from '../../../../core/services/auth.service';
+import { QrAccessService } from '../../../../core/services/qr-access.service';
 import Chart from 'chart.js/auto';
 
 @Component({
@@ -18,7 +19,16 @@ export class ClientDashboard implements OnInit, AfterViewInit, OnDestroy {
 
   private dashboardService = inject(DashboardService);
   private authService = inject(AuthService);
+  private qrAccess = inject(QrAccessService);
   private router = inject(Router);
+
+  constructor() {
+    effect(() => {
+      if (this.qrAccess.checkInTick() > 0) {
+        this.loadClientData();
+      }
+    });
+  }
 
   private chartInstance: Chart | null = null;
   private isViewInitialized = false;
@@ -276,6 +286,14 @@ export class ClientDashboard implements OnInit, AfterViewInit, OnDestroy {
         this.showFlashMessage('error', err.error?.message || 'No se pudo generar la rutina con IA.');
       }
     });
+  }
+
+  openQrCheckInScanner() {
+    this.qrAccess.open('SCAN');
+  }
+
+  openMyDigitalQrCard() {
+    this.qrAccess.open('CARD');
   }
 
   registerSelfCheckIn() {

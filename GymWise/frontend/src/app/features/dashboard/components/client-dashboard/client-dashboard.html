@@ -61,11 +61,11 @@
             <span>Racha activa</span>
           </div>
         </div>
-        <div class="code-pill">
-          <span class="material-symbols-outlined">badge</span>
+        <div class="code-pill" (click)="openMyDigitalQrCard()" style="cursor: pointer;" title="Ver mi Carnet QR Digital y Escáner de Sede">
+          <span class="material-symbols-outlined">qr_code_2</span>
           <div class="code-meta">
             <strong>{{ clientOverview()?.memberCode }}</strong>
-            <span>Socio GymWise</span>
+            <span>Mi Carnet QR</span>
           </div>
         </div>
       </div>

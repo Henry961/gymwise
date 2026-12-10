@@ -1,6 +1,6 @@
 package com.nigma.gymwise.GymWise.infrastructure.rest;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.nigma.gymwise.GymWise.application.ExerciseMachineService;
 import com.nigma.gymwise.GymWise.domain.model.ExerciseMachine;
 import org.springframework.web.bind.annotation.*;

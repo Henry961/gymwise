@@ -56,6 +56,9 @@ body {
   background-color: var(--bg-main);
   color: var(--text-primary);
   min-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
@@ -141,6 +144,15 @@ textarea {
   box-sizing: border-box;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+}
+
+.modal-overlay:has(.image-modal-content),
+.modal-overlay:has(.video-modal-content),
+.image-modal-backdrop {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: calc(1rem + env(safe-area-inset-top, 0px)) 0.85rem calc(1rem + env(safe-area-inset-bottom, 0px)) !important;
 }
 
 .modal-content,
@@ -338,6 +350,8 @@ textarea {
 @media print {
   app-sidebar,
   app-topbar,
+  app-bottom-nav,
+  app-qr-access-modal,
   .sidebar,
   .topbar,
   .toggle-btn,

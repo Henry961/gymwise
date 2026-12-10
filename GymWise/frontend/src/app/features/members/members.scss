@@ -250,66 +250,69 @@
 
 .data-table {
   width: 100%;
-  min-width: 1060px;
+  min-width: 1080px;
   border-collapse: separate;
   border-spacing: 0;
-  table-layout: fixed;
+  table-layout: auto;
 
   th {
     position: sticky;
     top: 0;
     z-index: 10;
-    padding: 0.9rem 1rem;
+    padding: 0.85rem 0.75rem;
     color: var(--text-secondary);
     font-weight: 600;
     border-bottom: 1px solid var(--border-color);
     box-shadow: inset 0 -1px 0 var(--border-color);
-    font-size: 0.78rem;
+    font-size: 0.75rem;
     text-transform: uppercase;
-    letter-spacing: 0.6px;
+    letter-spacing: 0.45px;
     white-space: nowrap;
     background: #0d1527;
+    text-align: left;
 
     &.th-doc {
-      width: 120px;
+      padding-left: 1.25rem;
+      width: 110px;
     }
 
     &.th-member {
-      width: 250px;
+      min-width: 195px;
     }
 
     &.th-birth {
-      width: 125px;
+      width: 135px;
     }
 
     &.th-email {
-      width: 215px;
+      min-width: 170px;
     }
 
     &.th-phone {
-      width: 125px;
+      width: 115px;
     }
 
     &.th-role {
-      width: 110px;
+      min-width: 145px;
       text-align: center;
     }
 
     &.th-actions {
-      width: 220px;
+      min-width: 260px;
       text-align: right;
-      padding-right: 1.5rem;
+      padding-right: 1.25rem;
     }
   }
 
   td {
-    padding: 0.7rem 1rem;
+    padding: 0.7rem 0.75rem;
     color: var(--text-primary);
     border-bottom: 1px solid rgba(255, 255, 255, 0.05);
     vertical-align: middle;
     font-size: 0.88rem;
 
     &.td-doc {
+      padding-left: 1.25rem;
       font-family: monospace;
       font-size: 0.85rem;
       color: #94A3B8;
@@ -317,7 +320,8 @@
     }
 
     &.td-member {
-      min-width: 0;
+      min-width: 195px;
+      max-width: 240px;
     }
 
     &.td-birth {
@@ -327,9 +331,11 @@
     }
 
     &.td-email {
+      max-width: 210px;
+
       .email-text {
         display: block;
-        max-width: 195px;
+        max-width: 100%;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -345,11 +351,13 @@
 
     &.td-role {
       text-align: center;
+      white-space: nowrap;
     }
 
     &.td-actions {
       text-align: right;
-      padding-right: 1.5rem;
+      white-space: nowrap;
+      padding-right: 1.25rem;
     }
   }
 
@@ -1044,30 +1052,35 @@
 
 .image-modal-content {
   position: relative;
-  width: 90%;
-  max-width: 600px;
-  max-height: 90vh;
-  border-radius: 12px;
+  width: fit-content;
+  max-width: min(94vw, 820px);
+  max-height: calc(100dvh - 3rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  padding-top: 3.1rem;
+  border-radius: 14px;
   background: transparent;
   display: flex;
+  flex-direction: column;
   justify-content: center;
   align-items: center;
+  margin: auto;
   animation: slide-up 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
   .close-video-btn {
     position: absolute;
-    top: -40px;
+    top: 0;
     right: 0;
-    background: rgba(255, 255, 255, 0.1);
-    border: none;
+    z-index: 10;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.22);
     color: white;
-    width: 32px;
-    height: 32px;
+    width: 38px;
+    height: 38px;
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
+    backdrop-filter: blur(8px);
     transition: background 0.3s ease;
 
     &:hover {
@@ -1076,11 +1089,14 @@
   }
 
   .large-image-viewer {
-    width: 600px;
-    height: 600px;
+    width: auto;
+    height: auto;
+    max-width: min(92vw, 760px);
+    max-height: calc(100dvh - 7.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
     object-fit: contain;
-    border-radius: 12px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    display: block;
+    border-radius: 14px;
+    box-shadow: 0 14px 45px rgba(0, 0, 0, 0.65);
     background-color: var(--bg-surface);
   }
 }
@@ -1161,8 +1177,13 @@
   }
 
   .modal-overlay {
-    padding: 0.5rem;
+    padding: calc(0.75rem + env(safe-area-inset-top, 0px)) 0.75rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
     align-items: flex-start;
+
+    &:has(.image-modal-content) {
+      align-items: center;
+      justify-content: center;
+    }
   }
 
   .modal-content {

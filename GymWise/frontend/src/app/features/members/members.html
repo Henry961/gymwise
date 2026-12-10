@@ -9,10 +9,16 @@
         </span>
       </p>
     </div>
-    <button class="btn-primary" *ngIf="isAdmin()" (click)="openModal()">
-      <span class="material-symbols-outlined">person_add</span>
-      Registrar Nuevo Socio
-    </button>
+    <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+      <button type="button" class="btn-primary" style="background: rgba(99, 102, 241, 0.16); border: 1px solid rgba(129, 140, 248, 0.4); color: #c7d2fe;" (click)="qrAccess.open('SCAN')">
+        <span class="material-symbols-outlined">qr_code_scanner</span>
+        Check-in con Cámara QR
+      </button>
+      <button class="btn-primary" *ngIf="isAdmin()" (click)="openModal()">
+        <span class="material-symbols-outlined">person_add</span>
+        Registrar Nuevo Socio
+      </button>
+    </div>
   </div>
 
   <div class="glass-panel table-container">
@@ -91,7 +97,7 @@
                   <span class="member-name" [title]="member.nameUser + ' ' + member.lastName">
                     {{ member.nameUser }} {{ member.lastName }}
                   </span>
-                  <span class="gender-badge" *ngIf="member.gender">{{ member.gender }}</span>
+                  <span class="gender-badge" *ngIf="member.gender">{{ formatGender(member.gender) }}</span>
                 </div>
               </div>
             </td>

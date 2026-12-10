@@ -5,6 +5,9 @@ import { CommonModule } from '@angular/common';
 import { AuthService } from '../../core/services/auth.service';
 import { MachineService } from '../../core/services/machine.service';
 import { ClassService } from '../../core/services/class.service';
+import { PlatformService } from '../../core/services/platform.service';
+import { environment } from '../../../environments/environment';
+import * as QRCode from 'qrcode';
 
 export function minAgeValidator(minAge: number): ValidatorFn {
   return (control: AbstractControl): ValidationErrors | null => {
@@ -43,6 +46,15 @@ export class Landing implements OnInit {
   private router = inject(Router);
   private machineService = inject(MachineService);
   private classService = inject(ClassService);
+  readonly platformService = inject(PlatformService);
+
+  readonly apkDownloadUrl = `${environment.publicWebUrl}${environment.apkDownloadPath}`;
+  readonly pwaInstallUrl = `${environment.publicWebUrl}/login`;
+  readonly mobileQrPlatform = signal<'ANDROID' | 'IOS'>('ANDROID');
+  readonly apkQrDataUrl = signal<string>('');
+  readonly iosQrDataUrl = signal<string>('');
+  private deferredPwaPrompt: any = null;
+  readonly canInstallPwaDirect = signal<boolean>(false);
 
   showLoginModal = signal<boolean>(false);
   isLoginMode = signal<boolean>(true);
@@ -110,7 +122,26 @@ export class Landing implements OnInit {
   ngOnInit() {
     if (this.authService.isAuthenticated()) {
       this.router.navigate(['/dashboard']);
+      return;
     }
+    if (this.platformService.isInstalledApp) {
+      this.router.navigate(['/login']);
+      return;
+    }
+
+    if (this.platformService.isIOS) {
+      this.mobileQrPlatform.set('IOS');
+    }
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('beforeinstallprompt', (e: Event) => {
+        e.preventDefault();
+        this.deferredPwaPrompt = e;
+        this.canInstallPwaDirect.set(true);
+      });
+    }
+
+    this.generateDownloadQrCodes();
 
     // Fetch real machines for the carousel
     this.machineService.getAll().subscribe({
@@ -175,6 +206,34 @@ export class Landing implements OnInit {
     if (lower.includes('calistenia') || lower.includes('anilla') || lower.includes('barra')) return 'https://images.unsplash.com/photo-1526506118085-60ce8714f8c5?auto=format&fit=crop&w=800&q=80';
     if (lower.includes('stretching') || lower.includes('movilidad') || lower.includes('estiramiento')) return 'https://images.unsplash.com/photo-1552196563-5523e7a0229c?auto=format&fit=crop&w=800&q=80';
     return 'assets/images/class_1.jpg';
+  }
+
+  async triggerPwaInstallPrompt() {
+    if (!this.deferredPwaPrompt) return;
+    this.deferredPwaPrompt.prompt();
+    await this.deferredPwaPrompt.userChoice;
+    this.deferredPwaPrompt = null;
+    this.canInstallPwaDirect.set(false);
+  }
+
+  private async generateDownloadQrCodes() {
+    try {
+      const apkQr = await QRCode.toDataURL(this.apkDownloadUrl, {
+        width: 240,
+        margin: 2,
+        color: { dark: '#0B0F19', light: '#FFFFFF' }
+      });
+      this.apkQrDataUrl.set(apkQr);
+
+      const iosQr = await QRCode.toDataURL(this.pwaInstallUrl, {
+        width: 240,
+        margin: 2,
+        color: { dark: '#0B0F19', light: '#FFFFFF' }
+      });
+      this.iosQrDataUrl.set(iosQr);
+    } catch (err) {
+      console.error('Error generating mobile download QR codes', err);
+    }
   }
 
   openFeature(feature: 'machines' | 'trainers' | 'classes') {

@@ -2,7 +2,6 @@ package com.nigma.gymwise.GymWise.infrastructure.jwt;
 
 import io.jsonwebtoken.JwtBuilder;
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.SignatureAlgorithm;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.AuthorityUtils;
@@ -35,8 +34,8 @@ public class JWTGenerator {
         List<GrantedAuthority> authorityList = AuthorityUtils.commaSeparatedStringToAuthorityList(authorityString);
 
         JwtBuilder builder = Jwts.builder()
-                .setId("enigma")
-                .setSubject(username)
+                .id("enigma")
+                .subject(username)
                 .claim("authorities",
                         authorityList.stream().map(GrantedAuthority::getAuthority).collect(Collectors.toList()))
                 .claim("name", name)
@@ -47,9 +46,9 @@ public class JWTGenerator {
         }
 
         String token = builder
-                .setIssuedAt(new Date(System.currentTimeMillis()))
-                .setExpiration(new Date(System.currentTimeMillis() + Constants.TOKEN_EXPIRATION_TIME))
-                .signWith(Constants.getSignedKey(jwtSecretKey), SignatureAlgorithm.HS512).compact();
+                .issuedAt(new Date(System.currentTimeMillis()))
+                .expiration(new Date(System.currentTimeMillis() + Constants.TOKEN_EXPIRATION_TIME))
+                .signWith(Constants.getSignedKey(jwtSecretKey), Jwts.SIG.HS512).compact();
 
         return "Bearer " + token;
     }

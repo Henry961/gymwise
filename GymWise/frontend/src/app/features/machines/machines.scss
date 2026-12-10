@@ -353,46 +353,52 @@
 
 .image-modal-content {
   position: relative;
-  width: 90%;
-  max-width: 900px;
-  max-height: 90vh;
-  border-radius: 12px;
+  width: fit-content;
+  max-width: min(94vw, 820px);
+  max-height: calc(100dvh - 3rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  padding-top: 3.1rem;
+  border-radius: 14px;
   background: transparent;
   display: flex;
+  flex-direction: column;
   justify-content: center;
   align-items: center;
+  margin: auto;
   animation: slide-up 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   
   .close-video-btn {
     position: absolute;
-    top: -40px;
+    top: 0;
     right: 0;
     z-index: 10;
-    background: rgba(0, 0, 0, 0.5);
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.22);
     color: white;
-    border: none;
     border-radius: 50%;
-    width: 40px;
-    height: 40px;
+    width: 38px;
+    height: 38px;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
     transition: all 0.2s;
-    backdrop-filter: blur(4px);
+    backdrop-filter: blur(8px);
     
     &:hover {
       background: rgba(255, 255, 255, 0.2);
-      transform: scale(1.1);
+      transform: scale(1.08);
     }
   }
   
   .large-image-viewer {
-    width: 600px;
-    height: 600px;
+    width: auto;
+    height: auto;
+    max-width: min(92vw, 760px);
+    max-height: calc(100dvh - 7.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
     object-fit: contain;
-    border-radius: 12px;
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+    display: block;
+    border-radius: 14px;
+    box-shadow: 0 14px 45px rgba(0, 0, 0, 0.65);
     background-color: var(--bg-surface);
   }
 }
@@ -443,43 +449,51 @@
 
 .video-modal-content {
   position: relative;
-  width: 90%;
-  max-width: 900px;
-  border-radius: 12px;
-  background: #000;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+  width: min(94vw, 900px);
+  max-height: calc(100dvh - 3rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  padding-top: 3.1rem;
+  border-radius: 14px;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: auto;
   animation: slide-up 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  overflow: hidden;
   
   .close-video-btn {
     position: absolute;
-    top: 10px;
-    right: 10px;
+    top: 0;
+    right: 0;
     z-index: 10;
-    background: rgba(0, 0, 0, 0.5);
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.22);
     color: white;
-    border: none;
     border-radius: 50%;
-    width: 40px;
-    height: 40px;
+    width: 38px;
+    height: 38px;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
     transition: all 0.2s;
-    backdrop-filter: blur(4px);
+    backdrop-filter: blur(8px);
     
     &:hover {
       background: rgba(255, 255, 255, 0.2);
-      transform: scale(1.1);
+      transform: scale(1.08);
     }
   }
   
   .large-video-player {
     width: 100%;
-    max-height: 80vh;
+    max-width: 100%;
+    max-height: calc(100dvh - 7.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
     display: block;
     object-fit: contain;
+    border-radius: 14px;
+    background: #000;
+    box-shadow: 0 14px 45px rgba(0, 0, 0, 0.65);
   }
 }
 
@@ -1480,8 +1494,14 @@
   }
 
   .modal-overlay {
-    padding: 0.5rem;
+    padding: calc(0.75rem + env(safe-area-inset-top, 0px)) 0.75rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
     align-items: flex-start;
+
+    &:has(.image-modal-content),
+    &:has(.video-modal-content) {
+      align-items: center;
+      justify-content: center;
+    }
   }
 
   .modal-content {

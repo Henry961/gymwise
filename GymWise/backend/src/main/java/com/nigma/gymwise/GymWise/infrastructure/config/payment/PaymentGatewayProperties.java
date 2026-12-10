@@ -12,7 +12,19 @@ import org.springframework.context.annotation.Configuration;
 public class PaymentGatewayProperties {
 
     private int defaultExpirationMinutes = 60;
-    private String defaultRedirectUrl = "http://localhost:4200/payment/result";
+    private String frontendBaseUrl = "https://frontend-production-9468.up.railway.app";
+    private String defaultRedirectUrl = "https://frontend-production-9468.up.railway.app/dashboard";
+
+    public String resolveCheckoutBaseUrl(String candidateRedirectUrl) {
+        if (candidateRedirectUrl != null && candidateRedirectUrl.startsWith("http") && !candidateRedirectUrl.contains("localhost")) {
+            try {
+                java.net.URI uri = java.net.URI.create(candidateRedirectUrl);
+                return uri.getScheme() + "://" + uri.getAuthority();
+            } catch (Exception ignored) {
+            }
+        }
+        return frontendBaseUrl != null ? frontendBaseUrl.replaceAll("/+$", "") : "https://frontend-production-9468.up.railway.app";
+    }
 
     private WompiProperties wompi = new WompiProperties();
     private PayPalProperties paypal = new PayPalProperties();

@@ -1,7 +1,7 @@
 package com.nigma.gymwise.GymWise.infrastructure.adapter.payment;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.nigma.gymwise.GymWise.domain.model.payment.PaymentGateway;
 import com.nigma.gymwise.GymWise.domain.model.payment.PaymentMethod;
 import com.nigma.gymwise.GymWise.domain.model.payment.PaymentStatus;
@@ -52,7 +52,8 @@ public class WompiPaymentGatewayAdapter implements PaymentGatewayService {
         String publicKey = properties.getWompi().getPublicKey();
 
         // Build GymWise Direct PSE & Card Checkout URL
-        String redirectUrl = "http://localhost:4200/checkout/" + urlEncode(request.reference());
+        String baseUrl = properties.resolveCheckoutBaseUrl(request.redirectUrl());
+        String redirectUrl = baseUrl + "/checkout/" + urlEncode(request.reference());
 
         Map<String, Object> raw = new HashMap<>();
         raw.put("integritySignature", signature);
@@ -92,7 +93,7 @@ public class WompiPaymentGatewayAdapter implements PaymentGatewayService {
         try {
             JsonNode root = objectMapper.readTree(rawPayload);
             JsonNode eventNode = root.get("event");
-            String event = eventNode != null ? eventNode.asText() : "unknown";
+            String event = eventNode != null ? eventNode.asString("") : "unknown";
 
             JsonNode dataNode = root.path("data").path("transaction");
             if (dataNode.isMissingNode()) {
@@ -100,7 +101,7 @@ public class WompiPaymentGatewayAdapter implements PaymentGatewayService {
             }
 
             JsonNode sigNode = root.path("signature");
-            String receivedChecksum = sigNode.path("checksum").asText(null);
+            String receivedChecksum = sigNode.path("checksum").asString(null);
             JsonNode propertiesNode = sigNode.path("properties");
             long timestamp = root.path("timestamp").asLong(0);
 
@@ -114,7 +115,7 @@ public class WompiPaymentGatewayAdapter implements PaymentGatewayService {
 
             StringBuilder concat = new StringBuilder();
             for (JsonNode prop : propertiesNode) {
-                String propName = prop.asText();
+                String propName = prop.asString("");
                 String val = resolveNestedProperty(root.path("data"), propName);
                 concat.append(val);
             }
@@ -128,13 +129,13 @@ public class WompiPaymentGatewayAdapter implements PaymentGatewayService {
             }
 
             // Extract normalized payment data
-            String gatewayTxId = dataNode.path("id").asText();
-            String reference = dataNode.path("reference").asText();
-            String gatewayStatus = dataNode.path("status").asText();
-            long amountInCents = dataNode.path("amount_in_cents").asLong();
-            String currency = dataNode.path("currency").asText("COP");
-            String paymentMethodType = dataNode.path("payment_method_type").asText("CARD");
-            String statusMessage = dataNode.path("status_message").asText(null);
+            String gatewayTxId = dataNode.path("id").asString("");
+            String reference = dataNode.path("reference").asString("");
+            String gatewayStatus = dataNode.path("status").asString("");
+            long amountInCents = dataNode.path("amount_in_cents").asLong(0);
+            String currency = dataNode.path("currency").asString("COP");
+            String paymentMethodType = dataNode.path("payment_method_type").asString("CARD");
+            String statusMessage = dataNode.path("status_message").asString(null);
 
             PaymentStatus normalizedStatus = mapWompiStatus(gatewayStatus);
             PaymentMethod method = mapWompiPaymentMethod(paymentMethodType);
@@ -176,7 +177,7 @@ public class WompiPaymentGatewayAdapter implements PaymentGatewayService {
         for (String part : parts) {
             current = current.path(part);
         }
-        return current.isMissingNode() || current.isNull() ? "" : current.asText();
+        return current.isMissingNode() || current.isNull() ? "" : current.asString("");
     }
 
     public static String calculateIntegritySignature(String reference, Long amountInCents, String currency, String integritySecret) {

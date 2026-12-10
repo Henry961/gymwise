@@ -1,0 +1,25 @@
+<nav class="mobile-bottom-nav" aria-label="Navegación principal móvil">
+  <ng-container *ngFor="let item of navItems()">
+    <a
+      *ngIf="item.route"
+      [routerLink]="item.route"
+      routerLinkActive="active"
+      class="bottom-nav-item">
+      <span class="material-symbols-outlined nav-icon">{{ item.icon }}</span>
+      <span class="nav-label">{{ item.label }}</span>
+    </a>
+
+    <button
+      *ngIf="!item.route"
+      type="button"
+      class="bottom-nav-item"
+      [class.qr-fab-item]="item.highlight"
+      (click)="onAction(item)">
+      <span class="fab-circle" *ngIf="item.highlight">
+        <span class="material-symbols-outlined nav-icon">{{ item.icon }}</span>
+      </span>
+      <span class="material-symbols-outlined nav-icon" *ngIf="!item.highlight">{{ item.icon }}</span>
+      <span class="nav-label">{{ item.label }}</span>
+    </button>
+  </ng-container>
+</nav>

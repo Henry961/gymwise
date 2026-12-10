@@ -5,6 +5,7 @@ import { Router, NavigationEnd, RouterModule } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { AuthService } from '../../services/auth.service';
 import { DashboardService } from '../../services/dashboard.service';
+import { QrAccessService } from '../../services/qr-access.service';
 
 interface QuickRouteItem {
   label: string;
@@ -25,6 +26,7 @@ export class Topbar implements OnInit {
   private router = inject(Router);
   private authService = inject(AuthService);
   private dashboardService = inject(DashboardService);
+  private qrAccess = inject(QrAccessService);
 
   toggleMenu = output<void>();
 
@@ -118,6 +120,11 @@ export class Topbar implements OnInit {
         this.notifications.set([]);
       }
     });
+  }
+
+  openQrAccess() {
+    const role = this.authService.getUserRole() || 3;
+    this.qrAccess.open(role === 3 ? 'CARD' : 'SCAN');
   }
 
   toggleNotifications() {

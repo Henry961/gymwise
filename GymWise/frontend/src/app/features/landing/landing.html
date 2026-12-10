@@ -8,6 +8,7 @@
     <ul class="nav-links">
       <li><a href="#features">Ecosistema</a></li>
       <li><a href="#pricing">Membresías</a></li>
+      <li><a href="#mobile-app">App Móvil</a></li>
     </ul>
     <button class="btn-outline login-btn" (click)="openLoginModal()">Iniciar Sesión</button>
   </nav>
@@ -18,7 +19,13 @@
       <div class="hero-left">
         <h1 class="hero-title">Transforma tu Cuerpo, Eleva tu Rendimiento</h1>
         <p class="hero-subtitle">Únete a la comunidad fitness más avanzada. Entrena con máquinas de última generación, rutinas diseñadas por Inteligencia Artificial, entrenadores 1-a-1 y clases grupales dinámicas.</p>
-        <button class="btn-primary cta-btn" (click)="openLoginModal()">Comenzar Ahora &rarr;</button>
+        <div class="hero-cta-group">
+          <button class="btn-primary cta-btn" (click)="openLoginModal()">Comenzar Ahora &rarr;</button>
+          <a href="#mobile-app" class="btn-outline app-hero-btn">
+            <span class="material-symbols-outlined">smartphone</span>
+            Descargar App Móvil
+          </a>
+        </div>
         
         <div class="social-proof">
           <div class="avatars">
@@ -96,6 +103,97 @@
           <li>Prioridad en reserva de clases y eventos</li>
         </ul>
         <button class="btn-secondary" (click)="openLoginModal('register')">Elegir Plan</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Mobile App Download & QR Section -->
+  <section id="mobile-app" class="mobile-app-section">
+    <div class="mobile-app-card glass-panel">
+      <div class="mobile-app-info">
+        <span class="app-pill-tag">
+          <span class="material-symbols-outlined">install_mobile</span>
+          NUEVA APP OFICIAL ANDROID &amp; iOS
+        </span>
+        <h2>Lleva GymWise en tu Bolsillo</h2>
+        <p>
+          Instala la aplicación oficial en tu celular para ingresar al gimnasio escaneando el
+          <strong>Código QR con tu cámara</strong>, consultar tu rutina inteligente de 4 semanas con IA,
+          reservar clases grupales y compartir tus reportes o comprobantes al instante.
+        </p>
+
+        <div class="app-highlights">
+          <div class="hl-item">
+            <span class="material-symbols-outlined">qr_code_scanner</span>
+            <span>Check-in con Cámara QR y Carnet Digital</span>
+          </div>
+          <div class="hl-item">
+            <span class="material-symbols-outlined">psychology</span>
+            <span>Rutinas IA, Biometría y Pagos PSE en Vivo</span>
+          </div>
+          <div class="hl-item">
+            <span class="material-symbols-outlined">devices</span>
+            <span>Sincronización en tiempo real con la Web</span>
+          </div>
+        </div>
+
+        <div class="app-download-actions">
+          <a href="/downloads/GymWise.apk" download="GymWise.apk" class="btn-apk-download">
+            <span class="material-symbols-outlined">android</span>
+            <div class="btn-txt">
+              <small>Instalador Nativo Oficial</small>
+              <strong>Descargar App (.APK)</strong>
+            </div>
+          </a>
+
+          <button
+            *ngIf="canInstallPwaDirect()"
+            type="button"
+            class="btn-pwa-install"
+            (click)="triggerPwaInstallPrompt()">
+            <span class="material-symbols-outlined">add_to_home_screen</span>
+            <div class="btn-txt">
+              <small>Instalación Instantánea</small>
+              <strong>Instalar App Ahora</strong>
+            </div>
+          </button>
+        </div>
+
+        <p class="ios-install-note">
+          <strong>¿Usas iPhone (iOS)?</strong> Abre esta página en <strong>Safari</strong>, toca el botón
+          <strong>Compartir</strong> y elige <em>"Agregar a pantalla de inicio"</em> para instalar GymWise a pantalla completa gratis.
+        </p>
+      </div>
+
+      <div class="mobile-app-qr-panel">
+        <div class="qr-platform-switch">
+          <button
+            type="button"
+            [class.active]="mobileQrPlatform() === 'ANDROID'"
+            (click)="mobileQrPlatform.set('ANDROID')">
+            Android (.APK)
+          </button>
+          <button
+            type="button"
+            [class.active]="mobileQrPlatform() === 'IOS'"
+            (click)="mobileQrPlatform.set('IOS')">
+            iPhone / PWA
+          </button>
+        </div>
+
+        <div class="qr-frame" *ngIf="mobileQrPlatform() === 'ANDROID' && apkQrDataUrl()">
+          <img [src]="apkQrDataUrl()" alt="QR Descarga Directa GymWise APK Android" />
+        </div>
+
+        <div class="qr-frame" *ngIf="mobileQrPlatform() === 'IOS' && iosQrDataUrl()">
+          <img [src]="iosQrDataUrl()" alt="QR Instalación GymWise en iPhone y Web" />
+        </div>
+
+        <span class="qr-caption">
+          {{ mobileQrPlatform() === 'ANDROID'
+            ? 'Escanea con la cámara de tu Android para descargar GymWise.apk'
+            : 'Escanea con la cámara de tu iPhone para abrir e instalar GymWise' }}
+        </span>
       </div>
     </div>
   </section>

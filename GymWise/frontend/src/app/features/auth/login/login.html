@@ -1,11 +1,22 @@
 <div class="login-container">
-  <div class="login-card glass-panel">
+  <div class="login-card glass-panel" [class.register-card]="!isLoginMode()">
     <div class="login-header">
       <div class="logo">
         <span class="material-symbols-outlined logo-icon text-gradient">fitness_center</span>
         <h1 class="text-gradient">GymWise</h1>
       </div>
-      <p class="subtitle">¡Bienvenido de nuevo! Inicia sesión en tu cuenta.</p>
+      <p class="subtitle">
+        {{ isLoginMode() ? '¡Bienvenido! Accede a tu ecosistema deportivo.' : 'Crea tu cuenta de Socio GymWise en segundos.' }}
+      </p>
+
+      <div class="auth-mode-tabs">
+        <button type="button" class="mode-tab" [class.active]="isLoginMode()" (click)="setMode(true)">
+          Iniciar Sesión
+        </button>
+        <button type="button" class="mode-tab" [class.active]="!isLoginMode()" (click)="setMode(false)">
+          Registrarse
+        </button>
+      </div>
     </div>
 
     <div class="error-message" *ngIf="errorMessage()">
@@ -13,7 +24,13 @@
       {{ errorMessage() }}
     </div>
 
-    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-form">
+    <div class="success-message" *ngIf="successMessage()">
+      <span class="material-symbols-outlined">check_circle</span>
+      {{ successMessage() }}
+    </div>
+
+    <!-- LOGIN FORM -->
+    <form *ngIf="isLoginMode()" [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-form">
       <div class="form-group">
         <label for="username">Documento o Correo Electrónico</label>
         <div class="input-wrapper">
@@ -41,8 +58,91 @@
       </div>
     </form>
 
+    <!-- REGISTER FORM -->
+    <form *ngIf="!isLoginMode()" [formGroup]="registerForm" (ngSubmit)="onSubmit()" class="login-form register-grid-form">
+      <div class="reg-grid">
+        <div class="form-group">
+          <label for="regDoc">Documento</label>
+          <div class="input-wrapper">
+            <span class="material-symbols-outlined">badge</span>
+            <input type="text" id="regDoc" inputmode="numeric" formControlName="nDocument" placeholder="Ej. 1020304050">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="regGender">Género</label>
+          <div class="input-wrapper">
+            <span class="material-symbols-outlined">wc</span>
+            <select id="regGender" formControlName="gender" class="reg-select">
+              <option value="" disabled>Seleccionar</option>
+              <option value="Masculino">Masculino</option>
+              <option value="Femenino">Femenino</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="regName">Nombres</label>
+          <div class="input-wrapper">
+            <span class="material-symbols-outlined">person</span>
+            <input type="text" id="regName" formControlName="nameUser" placeholder="Tus nombres">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="regLast">Apellidos</label>
+          <div class="input-wrapper">
+            <span class="material-symbols-outlined">person</span>
+            <input type="text" id="regLast" formControlName="lastName" placeholder="Tus apellidos">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="regBirth">Fecha Nacimiento</label>
+          <div class="input-wrapper">
+            <span class="material-symbols-outlined">cake</span>
+            <input type="date" id="regBirth" formControlName="birthdate">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="regPhone">Celular</label>
+          <div class="input-wrapper">
+            <span class="material-symbols-outlined">smartphone</span>
+            <input type="tel" id="regPhone" inputmode="numeric" formControlName="phoneNumber" placeholder="3001234567">
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="regEmail">Correo Electrónico</label>
+        <div class="input-wrapper">
+          <span class="material-symbols-outlined">mail</span>
+          <input type="email" id="regEmail" formControlName="email" placeholder="socio@correo.com">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="regPass">Contraseña (mín. 6 caracteres)</label>
+        <div class="input-wrapper">
+          <span class="material-symbols-outlined">lock</span>
+          <input [type]="showPassword() ? 'text' : 'password'" id="regPass" formControlName="passwordUser" placeholder="Crea tu contraseña" class="has-toggle">
+          <button type="button" class="password-toggle-btn" (click)="togglePasswordVisibility()">
+            <span class="material-symbols-outlined">{{ showPassword() ? 'visibility_off' : 'visibility' }}</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn-primary" [disabled]="isLoading()">
+          <span class="material-symbols-outlined" *ngIf="isLoading()">sync</span>
+          {{ isLoading() ? 'Creando cuenta...' : 'Crear Cuenta de Socio' }}
+        </button>
+      </div>
+    </form>
+
     <!-- Demo Role Quick Access -->
-    <div class="demo-roles-box">
+    <div class="demo-roles-box" *ngIf="isLoginMode()">
       <span class="demo-label">Acceso Rápido Demo (1-Click):</span>
       <div class="demo-buttons">
         <button type="button" class="demo-btn admin" (click)="quickDemoLogin('b@b.bb')">
@@ -56,5 +156,9 @@
         </button>
       </div>
     </div>
+
+    <a *ngIf="!platformService.isInstalledApp" routerLink="/" class="back-landing-link">
+      &larr; Volver a la página principal
+    </a>
   </div>
 </div>

@@ -87,6 +87,37 @@
       margin-bottom: 2.5rem;
       line-height: 1.6;
     }
+    .hero-cta-group {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 2rem;
+
+      .cta-btn {
+        margin-bottom: 0;
+      }
+
+      .app-hero-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.95rem 1.65rem;
+        border-radius: 12px;
+        border: 1px solid rgba(129, 140, 248, 0.45);
+        background: rgba(99, 102, 241, 0.12);
+        color: #e0e7ff;
+        font-weight: 600;
+        font-size: 1rem;
+        transition: all 0.2s ease;
+
+        &:hover {
+          background: rgba(99, 102, 241, 0.25);
+          border-color: #818cf8;
+          transform: translateY(-2px);
+        }
+      }
+    }
     .cta-btn {
       padding: 1rem 2.5rem;
       font-size: 1.1rem;
@@ -1145,5 +1176,227 @@
       background: rgba(236, 72, 153, 0.2);
       border-color: rgba(236, 72, 153, 0.5);
     }
+  }
+}
+
+
+/* ======================================================== */
+/* MOBILE APP DOWNLOAD & QR SHOWCASE SECTION                */
+/* ======================================================== */
+.mobile-app-section {
+  padding: 2rem 0 5rem;
+}
+
+.mobile-app-card {
+  display: grid;
+  grid-template-columns: 1.45fr 0.95fr;
+  gap: 2.5rem;
+  align-items: center;
+  padding: 2.75rem 3rem;
+  border-radius: 28px;
+  border: 1px solid rgba(129, 140, 248, 0.28);
+  background: linear-gradient(145deg, rgba(17, 24, 39, 0.92) 0%, rgba(15, 23, 42, 0.96) 60%, rgba(49, 46, 129, 0.28) 100%);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.mobile-app-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+
+  .app-pill-tag {
+    width: fit-content;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.85rem;
+    border-radius: 999px;
+    background: rgba(99, 102, 241, 0.16);
+    border: 1px solid rgba(129, 140, 248, 0.35);
+    color: #a5b4fc;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+
+    span {
+      font-size: 1rem;
+    }
+  }
+
+  h2 {
+    font-size: 2.35rem;
+    margin: 0;
+    background: linear-gradient(135deg, #ffffff 0%, #c7d2fe 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  p {
+    margin: 0;
+    color: #cbd5e1;
+    line-height: 1.65;
+    font-size: 1rem;
+  }
+
+  .app-highlights {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    margin: 0.25rem 0;
+
+    .hl-item {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      color: #e2e8f0;
+      font-size: 0.92rem;
+      font-weight: 500;
+
+      span.material-symbols-outlined {
+        color: #34d399;
+        background: rgba(16, 185, 129, 0.14);
+        padding: 0.35rem;
+        border-radius: 8px;
+        font-size: 1.15rem;
+      }
+    }
+  }
+
+  .app-download-actions {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-top: 0.35rem;
+
+    .btn-apk-download,
+    .btn-pwa-install {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.85rem 1.45rem;
+      border-radius: 14px;
+      text-decoration: none;
+      transition: all 0.2s ease;
+      cursor: pointer;
+
+      span.material-symbols-outlined {
+        font-size: 2rem;
+      }
+
+      .btn-txt {
+        display: flex;
+        flex-direction: column;
+        text-align: left;
+        line-height: 1.2;
+
+        small {
+          font-size: 0.7rem;
+          opacity: 0.85;
+        }
+
+        strong {
+          font-size: 0.98rem;
+        }
+      }
+    }
+
+    .btn-apk-download {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #ffffff;
+      box-shadow: 0 10px 25px rgba(16, 185, 129, 0.32);
+
+      &:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 14px 30px rgba(16, 185, 129, 0.45);
+      }
+    }
+
+    .btn-pwa-install {
+      background: rgba(99, 102, 241, 0.18);
+      border: 1px solid rgba(129, 140, 248, 0.45);
+      color: #ffffff;
+
+      &:hover {
+        background: rgba(99, 102, 241, 0.3);
+        transform: translateY(-2px);
+      }
+    }
+  }
+
+  .ios-install-note {
+    font-size: 0.82rem !important;
+    color: #94a3b8 !important;
+    background: rgba(255, 255, 255, 0.03);
+    border-left: 3px solid #818cf8;
+    padding: 0.65rem 0.9rem;
+    border-radius: 0 10px 10px 0;
+  }
+}
+
+.mobile-app-qr-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  background: rgba(11, 15, 25, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 22px;
+  padding: 1.5rem;
+  text-align: center;
+
+  .qr-platform-switch {
+    display: flex;
+    gap: 0.35rem;
+    background: rgba(255, 255, 255, 0.04);
+    padding: 0.25rem;
+    border-radius: 11px;
+    width: 100%;
+
+    button {
+      flex: 1;
+      padding: 0.5rem 0.65rem;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #94a3b8;
+      transition: all 0.18s ease;
+
+      &.active {
+        background: linear-gradient(135deg, #6366f1, #ec4899);
+        color: #ffffff;
+      }
+    }
+  }
+
+  .qr-frame {
+    background: #ffffff;
+    padding: 0.85rem;
+    border-radius: 18px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+
+    img {
+      display: block;
+      width: 196px;
+      height: 196px;
+    }
+  }
+
+  .qr-caption {
+    font-size: 0.78rem;
+    color: #cbd5e1;
+    max-width: 240px;
+    line-height: 1.4;
+  }
+}
+
+@media (max-width: 960px) {
+  .mobile-app-card {
+    grid-template-columns: 1fr;
+    padding: 1.85rem 1.35rem;
+    gap: 1.75rem;
+  }
+
+  .mobile-app-info h2 {
+    font-size: 1.8rem;
   }
 }

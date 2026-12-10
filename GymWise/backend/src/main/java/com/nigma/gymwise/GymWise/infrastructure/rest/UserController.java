@@ -1,6 +1,6 @@
 package com.nigma.gymwise.GymWise.infrastructure.rest;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.nigma.gymwise.GymWise.application.UserService;
 import com.nigma.gymwise.GymWise.domain.model.UserProfile;
 import org.springframework.http.MediaType;

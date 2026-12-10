@@ -42,8 +42,12 @@ public class SecurityConfig {
         public CorsConfigurationSource corsConfigurationSource() {
                 CorsConfiguration config = new CorsConfiguration();
                 config.setAllowedOriginPatterns(List.of(
+                        "http://localhost",
+                        "https://localhost",
                         "http://localhost:*",
                         "https://localhost:*",
+                        "capacitor://localhost",
+                        "ionic://localhost",
                         "https://*.railway.app",
                         "https://*.up.railway.app",
                         "https://*.vercel.app",

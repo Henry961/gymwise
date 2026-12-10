@@ -491,7 +491,7 @@ public class DashboardService {
         if (identifier == null || identifier.isBlank()) {
             return null;
         }
-        String clean = identifier.trim();
+        String clean = identifier.trim().replaceFirst("(?i)^GYMWISE-MEMBER:", "").trim();
         List<UserProfileEntity> byEmail = userRepo.findByEmail(clean);
         if (byEmail != null && !byEmail.isEmpty()) {
             return byEmail.get(0);

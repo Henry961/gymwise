@@ -1812,6 +1812,8 @@
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
+    min-width: 0;
+    max-width: 100%;
 
     &.full-span {
       grid-column: 1 / -1;
@@ -1821,9 +1823,14 @@
       font-size: 0.8rem;
       font-weight: 600;
       color: #CBD5E1;
+      line-height: 1.3;
     }
 
     input, select {
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      box-sizing: border-box;
       padding: 0.65rem 0.9rem;
       border-radius: 10px;
       background: rgba(15, 23, 42, 0.8);
@@ -1831,9 +1838,15 @@
       color: #F8FAFC;
       font-size: 0.88rem;
       outline: none;
+      color-scheme: dark;
 
       &:focus {
         border-color: #6366F1;
+      }
+
+      option {
+        background: #1E293B;
+        color: #F8FAFC;
       }
     }
   }
@@ -2336,17 +2349,24 @@
   }
 
   .routine-modal-backdrop {
-    padding: 0.5rem;
+    padding: calc(0.65rem + env(safe-area-inset-top, 0px)) 0.65rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
     align-items: flex-start;
   }
 
   .routine-modal-dialog, .bio-modal-dialog, .renew-modal-dialog {
+    width: 100%;
     max-width: 100%;
-    margin: 0.25rem auto 1rem auto;
-    max-height: calc(100dvh - 1rem);
+    margin: 0 auto;
+    max-height: calc(100dvh - 1.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
     border-radius: 14px;
+    overflow-x: hidden;
+    box-sizing: border-box;
     touch-action: pan-y;
     overscroll-behavior: contain;
+  }
+
+  .client-pse-bank-portal .pse-portal-grid {
+    grid-template-columns: 1fr;
   }
 }
 

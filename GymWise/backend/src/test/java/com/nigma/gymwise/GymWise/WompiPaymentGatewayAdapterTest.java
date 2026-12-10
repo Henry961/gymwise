@@ -1,6 +1,6 @@
 package com.nigma.gymwise.GymWise;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.nigma.gymwise.GymWise.domain.model.payment.PaymentStatus;
 import com.nigma.gymwise.GymWise.infrastructure.adapter.payment.WompiPaymentGatewayAdapter;
 import com.nigma.gymwise.GymWise.infrastructure.config.payment.PaymentGatewayProperties;
@@ -25,7 +25,7 @@ class WompiPaymentGatewayAdapterTest {
         properties = new PaymentGatewayProperties();
         properties.getWompi().setEventsSecret("test_events_secret_2026");
         properties.getWompi().setIntegritySecret("test_integrity_secret_2026");
-        adapter = new WompiPaymentGatewayAdapter(properties, new ObjectMapper());
+        adapter = new WompiPaymentGatewayAdapter(properties, JsonMapper.builder().findAndAddModules().build());
     }
 
     @Test

@@ -27,8 +27,11 @@ public class JWTValidate {
 
         String jwtToken = httpServletRequest.getHeader(HEADER_AUTHORIZATION).replace(TOKEN_BEARER_PREFIX, "");
 
-        return Jwts.parserBuilder().setSigningKey(getSignedKey(secretKey)).build().parseClaimsJws(jwtToken)
-                .getBody();
+        return Jwts.parser()
+                .verifyWith(getSignedKey(secretKey))
+                .build()
+                .parseSignedClaims(jwtToken)
+                .getPayload();
 
     }
 

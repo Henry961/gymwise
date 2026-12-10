@@ -329,7 +329,7 @@
     <button class="close-video-btn" (click)="closeVideoModal()">
       <span class="material-symbols-outlined">close</span>
     </button>
-    <video controls autoplay class="large-video-player" [src]="currentVideoUrl()">
+    <video controls autoplay playsinline class="large-video-player" [src]="currentVideoUrl()">
       Your browser does not support the video tag.
     </video>
   </div>

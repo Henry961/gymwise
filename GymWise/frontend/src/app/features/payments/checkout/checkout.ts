@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { PaymentService, PseBank, PaymentTransaction } from '../../../core/services/payment.service';
+import { PlatformService } from '../../../core/services/platform.service';
 
 @Component({
   selector: 'app-checkout',
@@ -15,6 +16,7 @@ export class Checkout implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private paymentService = inject(PaymentService);
+  private platformService = inject(PlatformService);
 
   reference = signal<string>('');
   loading = signal<boolean>(true);
@@ -208,6 +210,12 @@ export class Checkout implements OnInit {
   }
 
   printReceipt(): void {
+    if (this.platformService.isNative) {
+      const s = this.session();
+      const summary = `Comprobante GymWise\nReferencia: ${this.reference()}\nEstado: ${s?.status || 'APROBADO'}\nCliente: ${s?.customerName || 'Socio GymWise'}`;
+      this.platformService.shareTextOrOpenUrl('Comprobante de Pago GymWise', summary);
+      return;
+    }
     window.print();
   }
 
