@@ -1,6 +1,6 @@
 {
   "appId": "com.nigma.gymwise",
-  "appName": "GymWise",
+  "appName": "Steel Body Gym",
   "webDir": "dist/frontend/browser",
   "server": {
     "androidScheme": "https"

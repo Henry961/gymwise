@@ -717,7 +717,7 @@ public class DashboardService {
         NotificationEntity notif = new NotificationEntity();
         notif.setUserId(userId);
         notif.setNotificationMessage("✅ Check-in de acceso registrado hoy a las " +
-                LocalDateTime.now().format(DateTimeFormatter.ofPattern("HH:mm")) + " en sede GymWise.");
+                LocalDateTime.now().format(DateTimeFormatter.ofPattern("HH:mm")) + " en sede Steel Body Gym.");
         notif.setNotificationStatus("UNREAD");
         notif.setDateSent(LocalDateTime.now());
         notificationRepo.save(notif);

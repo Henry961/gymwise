@@ -435,7 +435,7 @@ export class Reports implements OnInit {
       datePart = `_${today}`;
     }
 
-    return `GymWise_${categoryPrefix}${datePart}`;
+    return `SteelBodyGym_${categoryPrefix}${datePart}`;
   }
 
   exportPDF() {
@@ -446,7 +446,7 @@ export class Reports implements OnInit {
       this.platformService.exportHtmlDocumentOrPrint(
         filename,
         html,
-        `Reporte Ejecutivo GymWise - ${this.getCategoryTitle()}`,
+        `Reporte Ejecutivo Steel Body Gym - ${this.getCategoryTitle()}`,
         () => window.print()
       );
       return;
@@ -503,7 +503,7 @@ export class Reports implements OnInit {
     const cat = this.activeCategory();
     const periodLabel = this.getPeriodLabel();
     const title = this.getCategoryTitle();
-    const adminName = this.authService.getUserName() || 'Administrador GymWise';
+    const adminName = this.authService.getUserName() || 'Administrador Steel Body Gym';
     const nowStr = this.formatDateTime(new Date());
     const dateRangeStr = `${this.formatDateOnly(this.customStartDate())} - ${this.formatDateOnly(this.customEndDate())}`;
 
@@ -1133,7 +1133,7 @@ export class Reports implements OnInit {
         <div class="report-sheet">
           <div class="doc-header">
             <div class="brand-col">
-              <h1>Gym<span>Wise</span></h1>
+              <h1>Steel <span>Body Gym</span></h1>
               <div class="brand-tagline">Sistema Integral de Gestión y Control Deportivo</div>
             </div>
             <div class="meta-col">
@@ -1199,12 +1199,12 @@ export class Reports implements OnInit {
   async exportExcel() {
     const cat = this.activeCategory();
     const filename = this.getSuggestedReportFilename();
-    const adminName = this.authService.getUserName() || 'Administrador GymWise';
+    const adminName = this.authService.getUserName() || 'Administrador Steel Body Gym';
     const nowStr = this.formatDateTime(new Date());
     const dateRangeStr = `${this.formatDateOnly(this.customStartDate())} al ${this.formatDateOnly(this.customEndDate())}`;
 
     const workbook = new ExcelJS.Workbook();
-    workbook.creator = 'GymWise System';
+    workbook.creator = 'Steel Body Gym System';
     workbook.lastModifiedBy = adminName;
     workbook.created = new Date();
     workbook.modified = new Date();
@@ -1238,7 +1238,7 @@ export class Reports implements OnInit {
       // Row 1: Header Banner
       sheet.mergeCells('A1:J1');
       const r1 = sheet.getCell('A1');
-      r1.value = 'GYMWISE | SISTEMA INTEGRAL DE GESTIÓN Y CONTROL DEPORTIVO';
+      r1.value = 'STEEL BODY GYM | SISTEMA INTEGRAL DE GESTIÓN Y CONTROL DEPORTIVO';
       r1.font = { name: 'Segoe UI', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
       r1.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
       r1.alignment = { horizontal: 'center', vertical: 'middle' };
@@ -1447,7 +1447,7 @@ export class Reports implements OnInit {
       // Banner 1
       sheet.mergeCells('A1:I1');
       const r1 = sheet.getCell('A1');
-      r1.value = 'GYMWISE | SISTEMA INTEGRAL DE GESTIÓN Y CONTROL DEPORTIVO';
+      r1.value = 'STEEL BODY GYM | SISTEMA INTEGRAL DE GESTIÓN Y CONTROL DEPORTIVO';
       r1.font = { name: 'Segoe UI', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
       r1.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
       r1.alignment = { horizontal: 'center', vertical: 'middle' };
@@ -1651,7 +1651,7 @@ export class Reports implements OnInit {
       // Banner 1
       sheet.mergeCells('A1:L1');
       const r1 = sheet.getCell('A1');
-      r1.value = 'GYMWISE | SISTEMA INTEGRAL DE GESTIÓN Y CONTROL DEPORTIVO';
+      r1.value = 'STEEL BODY GYM | SISTEMA INTEGRAL DE GESTIÓN Y CONTROL DEPORTIVO';
       r1.font = { name: 'Segoe UI', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
       r1.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
       r1.alignment = { horizontal: 'center', vertical: 'middle' };
@@ -1858,7 +1858,7 @@ export class Reports implements OnInit {
       // Banner 1
       sheet.mergeCells('A1:J1');
       const r1 = sheet.getCell('A1');
-      r1.value = 'GYMWISE | SISTEMA INTEGRAL DE GESTIÓN Y CONTROL DEPORTIVO';
+      r1.value = 'STEEL BODY GYM | SISTEMA INTEGRAL DE GESTIÓN Y CONTROL DEPORTIVO';
       r1.font = { name: 'Segoe UI', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
       r1.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
       r1.alignment = { horizontal: 'center', vertical: 'middle' };
@@ -2055,7 +2055,7 @@ export class Reports implements OnInit {
       `${filename}.xlsx`,
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       buffer as ArrayBuffer,
-      `Reporte Excel GymWise - ${this.getCategoryTitle()}`
+      `Reporte Excel Steel Body Gym - ${this.getCategoryTitle()}`
     );
   }
 

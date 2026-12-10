@@ -3,7 +3,7 @@
   <!-- Loading State -->
   <div class="client-loading-state" *ngIf="isLoading()">
     <span class="material-symbols-outlined spin">progress_activity</span>
-    <p>Cargando tu portal de socio en GymWise...</p>
+    <p>Cargando tu portal de socio en Steel Body Gym...</p>
   </div>
 
   <div class="client-dashboard-content" *ngIf="!isLoading()">
@@ -244,7 +244,7 @@
               </div>
               <div class="callout-text">
                 <h5>Aún no tienes un entrenador asignado</h5>
-                <p>Tu membresía te da acceso a sesiones personalizadas de 1 hora. Solicita tu asignación en la recepción de GymWise para comenzar tu acompañamiento exclusivo.</p>
+                <p>Tu membresía te da acceso a sesiones personalizadas de 1 hora. Solicita tu asignación en la recepción de Steel Body Gym para comenzar tu acompañamiento exclusivo.</p>
               </div>
             </div>
 
@@ -468,8 +468,8 @@
           <div class="pass-hologram"></div>
           <div class="pass-top">
             <div class="pass-brand">
-              <span class="material-symbols-outlined pass-logo-icon">fitness_center</span>
-              <span class="pass-logo-text">GymWise</span>
+              <img src="assets/images/steel-body-logo.png" alt="Steel Body Gym" class="brand-logo-img brand-logo-sm" />
+              <span class="pass-logo-text">Steel Body Gym</span>
             </div>
             <span class="pass-type-badge">{{ clientOverview()?.membership?.planTypeBadge }}</span>
           </div>
@@ -568,7 +568,7 @@
           <span class="material-symbols-outlined header-icon cyan">psychology</span>
           <div>
             <h3>Plan de Entrenamiento Inteligente</h3>
-            <span class="modal-subtitle">Generado por GymWise AI • Periodización de 4 Semanas</span>
+            <span class="modal-subtitle">Generado por Steel Body Gym AI • Periodización de 4 Semanas</span>
           </div>
         </div>
         <button type="button" class="btn-close-modal" (click)="toggleRoutineModal()">
@@ -809,7 +809,7 @@
             <span class="cus-pill">{{ cusCodePreview() }}</span>
           </div>
           <div class="pse-portal-grid">
-            <div><span>Comercio:</span> <strong>GYMWISE FITNESS S.A.S.</strong></div>
+            <div><span>Comercio:</span> <strong>STEEL BODY GYM S.A.S.</strong></div>
             <div><span>Plan Seleccionado:</span> <strong>{{ getSelectedPlan().name }}</strong></div>
             <div><span>Titular:</span> <strong>{{ clientOverview()?.fullName }} ({{ renewForm.documentType }} {{ renewForm.documentNumber }})</strong></div>
             <div><span>Total a Debitar:</span> <strong style="color: #34d399;">${{ getSelectedPlan().priceCOP | number }} COP</strong></div>

@@ -258,7 +258,7 @@ public class PaymentOrchestrationService {
 
         Optional<UserProfileEntity> userOpt = userCrudRepository.findById(tx.getUserId());
         String fullName = userOpt.map(u -> ((u.getNameUser() != null ? u.getNameUser() : "") + " " +
-                (u.getLastName() != null ? u.getLastName() : "")).trim()).orElse("Socio GymWise");
+                (u.getLastName() != null ? u.getLastName() : "")).trim()).orElse("Socio Steel Body Gym");
         String doc = userOpt.map(UserProfileEntity::getNDocument).orElse("");
         String phone = userOpt.map(UserProfileEntity::getPhoneNumber).orElse("");
 
@@ -350,7 +350,7 @@ public class PaymentOrchestrationService {
             Optional<UserProfileEntity> userOpt = userCrudRepository.findById(userId);
             String email = payload.get("customerEmail") != null && !String.valueOf(payload.get("customerEmail")).isBlank()
                     ? String.valueOf(payload.get("customerEmail")).trim()
-                    : userOpt.map(UserProfileEntity::getEmail).orElse("socio" + userId + "@gymwise.com");
+                    : userOpt.map(UserProfileEntity::getEmail).orElse("socio" + userId + "@steelbodygym.com");
 
             UserMembershipEntity userMembership = resolveOrCreateUserMembership(userId, requestedTypeId, false);
 
@@ -776,7 +776,7 @@ public class PaymentOrchestrationService {
         log.info("Recording counter/cash payment for user: {}, amount: {} {}",
                 command.userId(), command.amountInCents(), command.currency());
 
-        String customerEmail = "member" + command.userId() + "@gymwise.local";
+        String customerEmail = "member" + command.userId() + "@steelbodygym.local";
         Optional<UserProfileEntity> userOpt = userCrudRepository.findById(command.userId());
         if (userOpt.isPresent() && userOpt.get().getEmail() != null) {
             customerEmail = userOpt.get().getEmail();

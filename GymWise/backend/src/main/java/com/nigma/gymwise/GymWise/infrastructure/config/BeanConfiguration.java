@@ -64,8 +64,8 @@ public class BeanConfiguration {
     @Bean
     public OpenAPI customOpenAPI() {
         return new OpenAPI()
-                .info(new Info().title("GymWise API").version("1.0")
-                        .description("Documentación de los servicios de GymWise"))
+                .info(new Info().title("Steel Body Gym API").version("1.0")
+                        .description("Documentación de los servicios de Steel Body Gym"))
                 .addSecurityItem(new SecurityRequirement().addList("BearerAuth")).components(new Components()
                         .addSecuritySchemes("BearerAuth",
                                 new SecurityScheme().name("BearerAuth").type(SecurityScheme.Type.HTTP)

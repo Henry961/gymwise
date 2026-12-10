@@ -312,7 +312,7 @@ public class UserService {
     private boolean schedulingEnabled;
 
     private final String PROMPT = """
-            Eres un entrenador personal y preparador físico de élite del gimnasio GymWise.
+            Eres un entrenador personal y preparador físico de élite del gimnasio Steel Body Gym.
             Genera un plan de entrenamiento estructurado, seguro y adaptativo de 4 semanas para el siguiente socio:
 
             DATOS BIOMÉTRICOS Y PERFIL DEL SOCIO:
@@ -623,7 +623,7 @@ public class UserService {
                     new org.springframework.mail.javamail.MimeMessageHelper(mimeMessage, true, "UTF-8");
 
             helper.setTo(email);
-            helper.setSubject("⚡ GymWise: Tu Plan de Entrenamiento Personalizado (4 Semanas)");
+            helper.setSubject("⚡ Steel Body Gym: Tu Plan de Entrenamiento Personalizado (4 Semanas)");
 
             String plainText = construirMensaje(plan);
             String htmlText = construirMensajeHtml(plan, user);
@@ -641,7 +641,7 @@ public class UserService {
             try {
                 SimpleMailMessage message = new SimpleMailMessage();
                 message.setTo(email);
-                message.setSubject("GymWise: Tu Plan de Entrenamiento Personalizado (4 Semanas)");
+                message.setSubject("Steel Body Gym: Tu Plan de Entrenamiento Personalizado (4 Semanas)");
                 message.setText(construirMensaje(plan));
                 javaMailSender.send(message);
                 log.info("Email de rutina en texto plano enviado exitosamente a: {}", email);
@@ -681,7 +681,7 @@ public class UserService {
 
         sb.append("<div class='container'>");
         sb.append("<div class='header'>");
-        sb.append("<span class='badge-hero'>Inteligencia Artificial GymWise</span>");
+        sb.append("<span class='badge-hero'>Inteligencia Artificial Steel Body Gym</span>");
         sb.append("<h1>Tu Plan de Entrenamiento Personalizado</h1>");
         sb.append("<p>Diseñado científicamente para tus objetivos y condición física</p>");
         sb.append("</div>");
@@ -722,7 +722,7 @@ public class UserService {
 
         sb.append("</div>");
         sb.append("<div class='footer'>");
-        sb.append("GymWise • Tu plataforma integral de entrenamiento inteligente.<br>");
+        sb.append("Steel Body Gym • Tu plataforma integral de entrenamiento inteligente.<br>");
         sb.append("Recuerda calentar 5-10 minutos antes de cada sesión y mantenerte hidratado.");
         sb.append("</div></div></body></html>");
         return sb.toString();
@@ -730,7 +730,7 @@ public class UserService {
 
     public String construirMensaje(WorkoutPlan plan) {
         StringBuilder sb = new StringBuilder();
-        sb.append("¡Hola! Aquí tienes tu plan de entrenamiento personalizado de 4 semanas diseñado por GymWise:\n\n");
+        sb.append("¡Hola! Aquí tienes tu plan de entrenamiento personalizado de 4 semanas diseñado por Steel Body Gym:\n\n");
 
         if (plan != null && plan.getPlan() != null && plan.getPlan().getSemanas() != null) {
             for (WorkoutPlan.Week semana : plan.getPlan().getSemanas()) {
@@ -760,7 +760,7 @@ public class UserService {
             }
         }
 
-        sb.append("\n¡A darlo todo en cada repetición!\nEquipo GymWise.");
+        sb.append("\n¡A darlo todo en cada repetición!\nEquipo Steel Body Gym.");
         return sb.toString();
     }
 

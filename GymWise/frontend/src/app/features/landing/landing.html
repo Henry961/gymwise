@@ -2,8 +2,8 @@
   <!-- Navbar -->
   <nav class="landing-nav">
     <div class="logo">
-      <span class="material-symbols-outlined logo-icon text-gradient">fitness_center</span>
-      <h1 class="text-gradient">GymWise</h1>
+      <img src="assets/images/steel-body-logo.png" alt="Steel Body Gym" class="brand-logo-img brand-logo-sm" />
+      <h1 class="text-gradient">Steel Body Gym</h1>
     </div>
     <ul class="nav-links">
       <li><a href="#features">Ecosistema</a></li>
@@ -43,7 +43,7 @@
 
       <div class="hero-right">
         <div class="image-glow"></div>
-        <img src="assets/images/hero-dashboard.jpg" alt="GymWise Interface" class="hero-image">
+        <img src="assets/images/hero-dashboard.jpg" alt="Steel Body Gym Interface" class="hero-image">
       </div>
     </div>
   </section>
@@ -115,7 +115,7 @@
           <span class="material-symbols-outlined">install_mobile</span>
           NUEVA APP OFICIAL ANDROID &amp; iOS
         </span>
-        <h2>Lleva <span class="text-gradient">GymWise</span> en tu Bolsillo</h2>
+        <h2>Lleva <span class="text-gradient">Steel Body Gym</span> en tu Bolsillo</h2>
         <p>
           Instala la aplicación oficial en tu celular para ingresar al gimnasio escaneando el
           <strong>Código QR con tu cámara</strong>, consultar tu rutina inteligente de 4 semanas con IA,
@@ -138,7 +138,7 @@
         </div>
 
         <div class="app-download-actions">
-          <a href="/downloads/GymWise.apk" download="GymWise.apk" class="btn-apk-download">
+          <a href="/downloads/GymWise.apk" download="SteelBodyGym.apk" class="btn-apk-download">
             <span class="material-symbols-outlined">android</span>
             <div class="btn-txt">
               <small>Instalador Nativo Oficial</small>
@@ -161,7 +161,7 @@
 
         <p class="ios-install-note">
           <strong>¿Usas iPhone (iOS)?</strong> Abre esta página en <strong>Safari</strong>, toca el botón
-          <strong>Compartir</strong> y elige <em>"Agregar a pantalla de inicio"</em> para instalar GymWise a pantalla completa gratis.
+          <strong>Compartir</strong> y elige <em>"Agregar a pantalla de inicio"</em> para instalar Steel Body Gym a pantalla completa gratis.
         </p>
       </div>
 
@@ -182,24 +182,24 @@
         </div>
 
         <div class="qr-frame" *ngIf="mobileQrPlatform() === 'ANDROID' && apkQrDataUrl()">
-          <img [src]="apkQrDataUrl()" alt="QR Descarga Directa GymWise APK Android" />
+          <img [src]="apkQrDataUrl()" alt="QR Descarga Directa Steel Body Gym APK Android" />
         </div>
 
         <div class="qr-frame" *ngIf="mobileQrPlatform() === 'IOS' && iosQrDataUrl()">
-          <img [src]="iosQrDataUrl()" alt="QR Instalación GymWise en iPhone y Web" />
+          <img [src]="iosQrDataUrl()" alt="QR Instalación Steel Body Gym en iPhone y Web" />
         </div>
 
         <span class="qr-caption">
           {{ mobileQrPlatform() === 'ANDROID'
-            ? 'Escanea con la cámara de tu Android para descargar GymWise.apk'
-            : 'Escanea con la cámara de tu iPhone para abrir e instalar GymWise' }}
+            ? 'Escanea con la cámara de tu Android para descargar la App APK'
+            : 'Escanea con la cámara de tu iPhone para abrir e instalar Steel Body Gym' }}
         </span>
       </div>
     </div>
   </section>
 
   <footer class="landing-footer">
-    <p>&copy; 2026 GymWise &bull; Sistema Inteligente de Gestión Deportiva. Todos los derechos reservados.</p>
+    <p>&copy; 2026 Steel Body Gym &bull; Sistema Inteligente de Gestión Deportiva. Todos los derechos reservados.</p>
   </footer>
 </div>
 
@@ -212,10 +212,10 @@
     
     <div class="login-header">
       <div class="logo">
-        <span class="material-symbols-outlined logo-icon text-gradient">fitness_center</span>
-        <h2 class="text-gradient">GymWise</h2>
+        <img src="assets/images/steel-body-logo.png" alt="Steel Body Gym" class="brand-logo-img brand-logo-lg" />
+        <h2 class="text-gradient">Steel Body Gym</h2>
       </div>
-      <p class="subtitle">{{ isLoginMode() ? '¡Bienvenido! Inicia sesión en tu cuenta.' : '¡Únete a GymWise! Crea tu cuenta de socio hoy.' }}</p>
+      <p class="subtitle">{{ isLoginMode() ? '¡Bienvenido! Inicia sesión en tu cuenta.' : '¡Únete a Steel Body Gym! Crea tu cuenta de socio hoy.' }}</p>
       
       <div class="auth-tabs">
         <button class="tab-btn" [class.active]="isLoginMode()" (click)="isLoginMode.set(true)">Iniciar Sesión</button>

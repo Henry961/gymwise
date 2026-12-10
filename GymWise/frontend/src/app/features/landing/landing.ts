@@ -168,7 +168,7 @@ export class Landing implements OnInit {
             `${t.nameUser} ${t.lastName || ''}`.trim()
           );
           this.featureData.trainers.descriptions = trainers.map(t => 
-            `Entrenador certificado GymWise • Especialista en acondicionamiento y fuerza • Contacto: ${t.email}`
+            `Entrenador certificado Steel Body Gym • Especialista en acondicionamiento y fuerza • Contacto: ${t.email}`
           );
         }
       },

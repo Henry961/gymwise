@@ -166,7 +166,7 @@ export class ClientDashboard implements OnInit, AfterViewInit, OnDestroy {
     const currentType = preselectedPlanId || this.clientOverview()?.membership?.typeMembershipId || 1;
     this.renewForm.membershipId = currentType;
     this.renewForm.paymentMethod = 'PSE';
-    this.renewForm.cardHolder = (this.clientOverview()?.fullName || 'SOCIO GYMWISE').toUpperCase();
+    this.renewForm.cardHolder = (this.clientOverview()?.fullName || 'SOCIO STEEL BODY GYM').toUpperCase();
     this.pseStep.set(false);
     this.cusCodePreview.set('CUS-' + Math.floor(10000000 + Math.random() * 90000000));
     this.showRenewModal.set(true);
@@ -210,7 +210,7 @@ export class ClientDashboard implements OnInit, AfterViewInit, OnDestroy {
 
   fillClientDemoCard(brand: 'VISA' | 'MASTERCARD' = 'VISA'): void {
     this.renewForm.cardNumber = brand === 'VISA' ? '4532 8910 4242 4242' : '5412 7534 8899 5100';
-    this.renewForm.cardHolder = (this.clientOverview()?.fullName || 'SOCIO GYMWISE').toUpperCase();
+    this.renewForm.cardHolder = (this.clientOverview()?.fullName || 'SOCIO STEEL BODY GYM').toUpperCase();
     this.renewForm.cardExpiry = '08/29';
     this.renewForm.cardCvv = '384';
     this.renewForm.installments = 1;

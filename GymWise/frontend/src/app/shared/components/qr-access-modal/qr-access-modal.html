@@ -57,7 +57,7 @@
               <div class="scan-laser"></div>
             </div>
             <p class="scan-hint">
-              {{ isStaff() ? 'Apunta al Carnet QR del socio' : 'Apunta al Código QR oficial de recepción GymWise' }}
+              {{ isStaff() ? 'Apunta al Carnet QR del socio' : 'Apunta al Código QR oficial de recepción Steel Body Gym' }}
             </p>
           </div>
 
@@ -163,12 +163,12 @@
     <div class="qr-tab-body" *ngIf="qrAccess.activeTab() === 'CARD'">
       <div class="digital-id-card">
         <div class="id-card-top">
-          <span class="brand-chip">GYMWISE PASS</span>
+          <span class="brand-chip">STEEL BODY PASS</span>
           <span class="role-chip">{{ authService.getRoleName() }}</span>
         </div>
 
         <div class="qr-white-box" *ngIf="memberQrDataUrl()">
-          <img [src]="memberQrDataUrl()" alt="Código QR de Socio GymWise" />
+          <img [src]="memberQrDataUrl()" alt="Código QR de Socio Steel Body Gym" />
         </div>
 
         <div class="id-user-meta">
@@ -197,12 +197,12 @@
         </div>
 
         <div class="qr-white-box" *ngIf="sedeQrDataUrl()">
-          <img [src]="sedeQrDataUrl()" alt="Código QR Oficial de Sede GymWise" />
+          <img [src]="sedeQrDataUrl()" alt="Código QR Oficial de Sede Steel Body Gym" />
         </div>
 
         <div class="id-user-meta">
           <h4>QR Oficial de Check-in en Sede</h4>
-          <p>Los socios pueden escanear este código con la cámara desde la App Móvil GymWise para registrar su entrada.</p>
+          <p>Los socios pueden escanear este código con la cámara desde la App Móvil Steel Body Gym para registrar su entrada.</p>
         </div>
 
         <button type="button" class="btn-direct-checkin" (click)="downloadSedePoster()">

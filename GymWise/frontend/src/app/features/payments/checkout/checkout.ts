@@ -115,15 +115,15 @@ export class Checkout implements OnInit {
         } else {
           this.selectedMethod.set('PSE');
         }
-        this.pseForm.customerName = data.customerName || 'Socio GymWise';
+        this.pseForm.customerName = data.customerName || 'Socio Steel Body Gym';
         this.pseForm.customerEmail = data.customerEmail || '';
         this.pseForm.customerPhone = data.customerPhone || '3001234567';
         this.pseForm.documentNumber = data.customerDocument || '1020456789';
 
-        this.cardForm.cardHolder = (data.customerName || 'SOCIO GYMWISE').toUpperCase();
+        this.cardForm.cardHolder = (data.customerName || 'SOCIO STEEL BODY GYM').toUpperCase();
         this.cardForm.documentNumber = data.customerDocument || '1020456789';
         this.nequiPhone.set(data.customerPhone || '3001234567');
-        this.paypalEmail.set(data.customerEmail || 'socio@gymwise.com');
+        this.paypalEmail.set(data.customerEmail || 'socio@steelbodygym.com');
 
         if (data.status === 'APPROVED') {
           this.step.set('RESULT');
@@ -154,7 +154,7 @@ export class Checkout implements OnInit {
 
   fillDemoCard(brand: 'VISA' | 'MASTERCARD' = 'VISA'): void {
     this.cardForm.cardNumber = brand === 'VISA' ? '4532 8910 4242 4242' : '5412 7534 8899 5100';
-    this.cardForm.cardHolder = (this.session()?.customerName || 'SOCIO GYMWISE').toUpperCase();
+    this.cardForm.cardHolder = (this.session()?.customerName || 'SOCIO STEEL BODY GYM').toUpperCase();
     this.cardForm.expiry = '08/29';
     this.cardForm.cvv = '384';
     this.cardForm.installments = 1;
@@ -214,7 +214,7 @@ export class Checkout implements OnInit {
       customerPhone: this.pseForm.customerPhone,
       cardBrand: this.detectedBrand(),
       cardLast4: last4,
-      cardHolder: this.cardForm.cardHolder || 'TITULAR GYMWISE',
+      cardHolder: this.cardForm.cardHolder || 'TITULAR STEEL BODY GYM',
       installments: this.cardForm.installments,
       nequiPhone: this.nequiPhone(),
       paypalEmail: this.paypalEmail()
@@ -238,8 +238,8 @@ export class Checkout implements OnInit {
   printReceipt(): void {
     if (this.platformService.isNative) {
       const s = this.session();
-      const summary = `Comprobante GymWise\nReferencia: ${this.reference()}\nEstado: ${s?.status || 'APROBADO'}\nCliente: ${s?.customerName || 'Socio GymWise'}`;
-      this.platformService.shareTextOrOpenUrl('Comprobante de Pago GymWise', summary);
+      const summary = `Comprobante Steel Body Gym\nReferencia: ${this.reference()}\nEstado: ${s?.status || 'APROBADO'}\nCliente: ${s?.customerName || 'Socio Steel Body Gym'}`;
+      this.platformService.shareTextOrOpenUrl('Comprobante de Pago Steel Body Gym', summary);
       return;
     }
     window.print();

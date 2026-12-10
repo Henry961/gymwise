@@ -298,7 +298,7 @@ export class Payments implements OnInit {
       return {
         userId: resolvedUserId,
         fullName,
-        email: user.email || 'sin-correo@gymwise.com',
+        email: user.email || 'sin-correo@steelbodygym.com',
         phoneNumber: user.phoneNumber,
         document: user.nDocument,
         urlImg: user.urlImg,
@@ -398,7 +398,7 @@ export class Payments implements OnInit {
     this.onlineForm.customerName = member.fullName;
     this.onlineForm.customerPhone = member.phoneNumber || '3001234567';
     this.onlineForm.documentNumber = member.document || '1020456789';
-    this.onlineForm.cardHolder = (member.fullName || 'SOCIO GYMWISE').toUpperCase();
+    this.onlineForm.cardHolder = (member.fullName || 'SOCIO STEEL BODY GYM').toUpperCase();
     this.onlineForm.gateway = 'WOMPI';
     this.onlineForm.paymentMethod = 'PSE';
     this.onlineForm.currency = 'COP';
@@ -442,7 +442,7 @@ export class Payments implements OnInit {
 
   fillDemoCard(brand: 'VISA' | 'MASTERCARD' = 'VISA'): void {
     this.onlineForm.cardNumber = brand === 'VISA' ? '4532 8910 4242 4242' : '5412 7534 8899 5100';
-    this.onlineForm.cardHolder = (this.selectedMember()?.fullName || 'SOCIO GYMWISE').toUpperCase();
+    this.onlineForm.cardHolder = (this.selectedMember()?.fullName || 'SOCIO STEEL BODY GYM').toUpperCase();
     this.onlineForm.cardExpiry = '08/29';
     this.onlineForm.cardCvv = '384';
     this.onlineForm.installments = 1;
@@ -490,7 +490,7 @@ export class Payments implements OnInit {
       documentNumber: this.onlineForm.documentNumber,
       cardBrand: this.detectedCardBrand(),
       cardLast4: last4,
-      cardHolder: this.onlineForm.cardHolder || 'SOCIO GYMWISE',
+      cardHolder: this.onlineForm.cardHolder || 'SOCIO STEEL BODY GYM',
       installments: this.onlineForm.installments,
       nequiPhone: this.onlineForm.customerPhone,
       paypalEmail: this.onlineForm.customerEmail
@@ -574,10 +574,10 @@ export class Payments implements OnInit {
     const member = this.selectedMember();
     if (!link) return;
 
-    const plainMsg = `Hola ${member ? member.fullName : ''}, aquí tienes tu enlace oficial para pagar tu membresía de GymWise por PSE o Tarjeta de forma segura: ${link}`;
+    const plainMsg = `Hola ${member ? member.fullName : ''}, aquí tienes tu enlace oficial para pagar tu membresía de Steel Body Gym por PSE o Tarjeta de forma segura: ${link}`;
     const text = encodeURIComponent(plainMsg);
     this.platformService.shareTextOrOpenUrl(
-      'Compartir enlace de pago GymWise',
+      'Compartir enlace de pago Steel Body Gym',
       plainMsg,
       `https://api.whatsapp.com/send?text=${text}`
     );
@@ -660,12 +660,12 @@ export class Payments implements OnInit {
       ? String(member.document).trim().replace(/[^a-zA-Z0-9]/g, '')
       : (tx?.reference ? String(tx.reference).trim() : 'Doc');
 
-    const fileName = `${dateStr}_${cleanName}_${cleanDoc}_ReciboGymWise`;
+    const fileName = `${dateStr}_${cleanName}_${cleanDoc}_ReciboSteelBodyGym`;
 
     if (this.platformService.isNative) {
       const amountFormatted = tx ? this.formatCurrency((tx.amountInCents || 0) / 100, tx.currency) : '';
-      const summary = `Recibo Oficial GymWise\nReferencia: ${tx?.reference || 'N/A'}\nSocio: ${rawName}\nMonto: ${amountFormatted}\nEstado: ${tx?.status || 'APPROVED'}\nFecha: ${dateStr}`;
-      this.platformService.shareTextOrOpenUrl('Recibo GymWise', summary);
+      const summary = `Recibo Oficial Steel Body Gym\nReferencia: ${tx?.reference || 'N/A'}\nSocio: ${rawName}\nMonto: ${amountFormatted}\nEstado: ${tx?.status || 'APPROVED'}\nFecha: ${dateStr}`;
+      this.platformService.shareTextOrOpenUrl('Recibo Steel Body Gym', summary);
       return;
     }
 

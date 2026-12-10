@@ -250,7 +250,7 @@ export class QrAccessModal implements OnDestroy {
     if (this.isStaff()) {
       this.executeCheckIn(value);
     } else {
-      this.errorResult.set('Código QR no reconocido como acceso oficial de sede GymWise.');
+      this.errorResult.set('Código QR no reconocido como acceso oficial de sede Steel Body Gym.');
     }
   }
 
@@ -275,7 +275,7 @@ export class QrAccessModal implements OnDestroy {
         this.checkInResult.set({
           fullName: res.fullName || this.authService.getUserName(),
           memberCode: res.memberCode || this.memberCodeDisplay(),
-          planName: res.planName || 'Membresía GymWise',
+          planName: res.planName || 'Membresía Steel Body Gym',
           membershipStatus: res.membershipStatus || 'ACTIVA',
           attendancesThisMonth: res.attendancesThisMonth || 1,
           message: res.message || '¡Check-in registrado exitosamente!'
@@ -300,7 +300,7 @@ export class QrAccessModal implements OnDestroy {
     if (!dataUrl) return;
     const anchor = document.createElement('a');
     anchor.href = dataUrl;
-    anchor.download = 'GymWise_QR_Entrada_Sede.png';
+    anchor.download = 'SteelBodyGym_QR_Entrada_Sede.png';
     anchor.click();
   }
 
