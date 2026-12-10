@@ -311,6 +311,9 @@ public class UserService {
     @Value("${gymwise.scheduling.enabled:false}")
     private boolean schedulingEnabled;
 
+    @Value("${gymwise.routine-email.enabled:false}")
+    private boolean routineEmailEnabled;
+
     private final String PROMPT = """
             Eres un entrenador personal y preparador físico de élite del gimnasio Steel Body Gym.
             Genera un plan de entrenamiento estructurado, seguro y adaptativo de 4 semanas para el siguiente socio:
@@ -460,10 +463,14 @@ public class UserService {
             log.error("Error guardando recomendación de IA en BD para usuario #{}: {}", userId, ex.getMessage(), ex);
         }
 
-        // 2. Enviar correo al socio con su rutina en segundo plano para no bloquear la respuesta HTTP (evita esperas por SMTP)
-        final WorkoutPlan asyncPlan = plan;
-        final UserProfile asyncUser = user;
-        Thread.ofVirtual().name("routine-mail-" + userId).start(() -> enviarEmail(email, asyncPlan, asyncUser));
+        // 2. Enviar correo al socio con su rutina en segundo plano solo si el envío está habilitado
+        if (routineEmailEnabled) {
+            final WorkoutPlan asyncPlan = plan;
+            final UserProfile asyncUser = user;
+            Thread.ofVirtual().name("routine-mail-" + userId).start(() -> enviarEmail(email, asyncPlan, asyncUser));
+        } else {
+            log.info("Envío de correo de rutina apagado (gymwise.routine-email.enabled=false). Omitiendo envío a {}", email);
+        }
 
         return plan;
     }
@@ -617,6 +624,10 @@ public class UserService {
     }
 
     private void enviarEmail(String email, WorkoutPlan plan, UserProfile user) {
+        if (!routineEmailEnabled) {
+            log.info("Envío de correo de rutina apagado (gymwise.routine-email.enabled=false). Omitiendo envío a {}", email);
+            return;
+        }
         try {
             jakarta.mail.internet.MimeMessage mimeMessage = javaMailSender.createMimeMessage();
             org.springframework.mail.javamail.MimeMessageHelper helper =

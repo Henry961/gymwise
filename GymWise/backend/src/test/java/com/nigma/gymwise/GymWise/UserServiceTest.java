@@ -27,6 +27,8 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -128,6 +130,26 @@ class UserServiceTest {
         String fullMessage = userService.construirMensaje(plan);
         assertTrue(fullMessage.contains("Prensa a 45° con rango controlado"), "Debe sustituir sentadilla libre por prensa controlada ante lesión de rodilla");
         assertTrue(fullMessage.contains("Remo en polea baja con soporte en pecho"), "Debe proteger zona lumbar en tracción");
+    }
+
+    @Test
+    @DisplayName("Envío de correo apagado: Guarda la rutina generada en BD y omite el envío SMTP")
+    void shouldNotSendEmailWhenRoutineEmailIsDisabled() {
+        UserProfile user = new UserProfile();
+        user.setIdUser(7);
+        user.setNameUser("Carlos");
+        user.setEmail("carlos@test.com");
+        user.setBirthdate(LocalDate.of(1992, 6, 15));
+
+        when(iUserRepository.findByEmail("carlos@test.com")).thenReturn(List.of(user));
+        when(userPreferencesCrudRepository.findByIdUser(7)).thenReturn(java.util.Optional.empty());
+        when(userMeasuresCrudRepository.findMeasuresHistoryByUserId(7)).thenReturn(List.of());
+
+        UserService.WorkoutPlan plan = userService.generarYEnviarPlanParaUsuario("carlos@test.com");
+
+        assertNotNull(plan);
+        verify(iaRecommendationCrudRepository).save(any());
+        verifyNoInteractions(javaMailSender);
     }
 }
 
