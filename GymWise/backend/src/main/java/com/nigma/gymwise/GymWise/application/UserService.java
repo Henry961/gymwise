@@ -658,10 +658,10 @@ public class UserService {
         sb.append("<style>");
         sb.append("body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #0b0f19; color: #f1f5f9; margin: 0; padding: 20px; }");
         sb.append(".container { max-width: 680px; margin: 0 auto; background: #131b2e; border: 1px solid #1e293b; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }");
-        sb.append(".header { background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%); padding: 32px 24px; text-align: center; border-bottom: 2px solid #6366f1; }");
+        sb.append(".header { background: linear-gradient(135deg, #090c12 0%, #0f172a 55%, #0014ff 100%); padding: 32px 24px; text-align: center; border-bottom: 2px solid #2563eb; }");
         sb.append(".header h1 { margin: 0; font-size: 24px; color: #ffffff; letter-spacing: 0.5px; }");
         sb.append(".header p { margin: 8px 0 0; color: #cbd5e1; font-size: 14px; }");
-        sb.append(".badge-hero { display: inline-block; background: rgba(99,102,241,0.25); border: 1px solid #818cf8; color: #a5b4fc; padding: 4px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; text-transform: uppercase; margin-bottom: 12px; }");
+        sb.append(".badge-hero { display: inline-block; background: rgba(37,99,235,0.25); border: 1px solid #60a5fa; color: #93c5fd; padding: 4px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; text-transform: uppercase; margin-bottom: 12px; }");
         sb.append(".content { padding: 24px; }");
         sb.append(".greeting { font-size: 15px; color: #e2e8f0; margin-bottom: 20px; line-height: 1.5; }");
         sb.append(".week-card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; margin-bottom: 20px; overflow: hidden; }");
@@ -669,11 +669,11 @@ public class UserService {
         sb.append(".day-section { padding: 14px 18px; border-bottom: 1px solid #283548; }");
         sb.append(".day-section:last-child { border-bottom: none; }");
         sb.append(".day-title { font-size: 14px; font-weight: 600; color: #f8fafc; margin-bottom: 10px; }");
-        sb.append(".exercise-item { background: #0f172a; border-radius: 8px; padding: 10px 14px; margin-bottom: 8px; border-left: 3px solid #6366f1; }");
+        sb.append(".exercise-item { background: #0f172a; border-radius: 8px; padding: 10px 14px; margin-bottom: 8px; border-left: 3px solid #2563eb; }");
         sb.append(".exercise-item:last-child { margin-bottom: 0; }");
         sb.append(".exercise-name { font-weight: 600; color: #ffffff; font-size: 14px; margin-bottom: 4px; }");
         sb.append(".meta-row { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; margin-top: 4px; }");
-        sb.append(".pill { background: rgba(99,102,241,0.2); color: #a5b4fc; padding: 2px 8px; border-radius: 6px; font-weight: 600; display: inline-block; }");
+        sb.append(".pill { background: rgba(37,99,235,0.2); color: #93c5fd; padding: 2px 8px; border-radius: 6px; font-weight: 600; display: inline-block; }");
         sb.append(".pill-rest { background: rgba(16,185,129,0.2); color: #6ee7b7; padding: 2px 8px; border-radius: 6px; font-weight: 600; display: inline-block; margin-left: 6px; }");
         sb.append(".exercise-note { font-size: 12px; color: #94a3b8; margin-top: 4px; font-style: italic; }");
         sb.append(".footer { background: #0f172a; padding: 20px; text-align: center; border-top: 1px solid #1e293b; color: #64748b; font-size: 12px; }");

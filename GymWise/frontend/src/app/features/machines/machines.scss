@@ -33,12 +33,12 @@
       }
 
       .filter-count-info {
-        color: #818CF8;
+        color: #60a5fa;
         font-weight: 500;
         margin-left: 0.25rem;
 
         strong {
-          color: #A5B4FC;
+          color: #93c5fd;
         }
       }
     }
@@ -56,7 +56,7 @@
     font-weight: 500;
     cursor: pointer;
     transition: all 0.2s ease;
-    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
 
     &:hover {
       background: var(--primary-hover);
@@ -165,7 +165,7 @@
         background: #94A3B8;
       }
 
-      &.muscle-pecho .dot { background: #6366F1; }
+      &.muscle-pecho .dot { background: #2563eb; }
       &.muscle-espalda .dot { background: #F59E0B; }
       &.muscle-piernas .dot { background: #10B981; }
       &.muscle-hombros .dot { background: #0EA5E9; }
@@ -281,7 +281,7 @@
   letter-spacing: 0.3px;
   border: 1px solid transparent;
 
-  &.muscle-pecho { background: rgba(99, 102, 241, 0.15); color: #A5B4FC; border-color: rgba(99, 102, 241, 0.3); }
+  &.muscle-pecho { background: rgba(37, 99, 235, 0.15); color: #93c5fd; border-color: rgba(37, 99, 235, 0.3); }
   &.muscle-espalda { background: rgba(245, 158, 11, 0.15); color: #FCD34D; border-color: rgba(245, 158, 11, 0.3); }
   &.muscle-piernas { background: rgba(16, 185, 129, 0.15); color: #6EE7B7; border-color: rgba(16, 185, 129, 0.3); }
   &.muscle-hombros { background: rgba(14, 165, 233, 0.15); color: #7DD3FC; border-color: rgba(14, 165, 233, 0.3); }
@@ -415,9 +415,9 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.45rem 0.85rem;
-  background: rgba(99, 102, 241, 0.1);
+  background: rgba(37, 99, 235, 0.1);
   color: var(--accent-primary);
-  border: 1px solid rgba(99, 102, 241, 0.3);
+  border: 1px solid rgba(37, 99, 235, 0.3);
   border-radius: 8px;
   font-weight: 500;
   font-size: 0.85rem;
@@ -433,7 +433,7 @@
     background: var(--accent-primary);
     color: white;
     transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
   }
 
   &.mini {
@@ -519,7 +519,7 @@
     &.edit {
       color: var(--text-secondary);
       &:hover {
-        background: rgba(99, 102, 241, 0.1);
+        background: rgba(37, 99, 235, 0.1);
         color: var(--primary-color);
       }
     }
@@ -609,7 +609,7 @@
     margin: 0;
 
     .header-icon, .material-symbols-outlined {
-      color: #6366F1;
+      color: #2563eb;
       font-size: 1.35rem;
     }
   }
@@ -676,7 +676,7 @@
         outline: none;
         border-color: var(--accent-primary);
         background: rgba(255, 255, 255, 0.05);
-        box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+        box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
       }
       
       &::placeholder {
@@ -783,7 +783,7 @@
       justify-content: center;
       gap: 0.45rem;
       padding: 0.65rem 1.3rem;
-      background: linear-gradient(135deg, #4F46E5, #6366F1);
+      background: linear-gradient(135deg, #1d4ed8, #2563eb);
       color: white;
       border: none;
       border-radius: 8px;
@@ -791,14 +791,14 @@
       font-weight: 600;
       cursor: pointer;
       transition: all var(--transition-fast);
-      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
 
       .material-symbols-outlined {
         font-size: 1.1rem;
       }
       
       &:hover:not(:disabled) {
-        background: linear-gradient(135deg, #4338CA, #4F46E5);
+        background: linear-gradient(135deg, #0014ff, #1d4ed8);
         transform: translateY(-1px);
       }
       
@@ -1036,8 +1036,8 @@
       .muscle-tag {
         font-size: 0.75rem;
         padding: 0.2rem 0.5rem;
-        background: rgba(99, 102, 241, 0.15);
-        color: #A5B4FC;
+        background: rgba(37, 99, 235, 0.15);
+        color: #93c5fd;
         border-radius: 6px;
         font-weight: 600;
       }
@@ -1140,7 +1140,7 @@
 
     &.selected {
       border-color: var(--accent-primary);
-      background: rgba(99, 102, 241, 0.1);
+      background: rgba(37, 99, 235, 0.1);
 
       .priority-label { color: var(--text-primary); }
 
@@ -1181,7 +1181,7 @@
   justify-content: center;
   gap: 0.5rem;
   padding: 0.75rem 1rem;
-  background: linear-gradient(135deg, #6366F1, #4F46E5);
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
   color: white;
   border: none;
   border-radius: 8px;
@@ -1192,7 +1192,7 @@
 
   &:hover:not(:disabled) {
     transform: translateY(-2px);
-    box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4);
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.4);
   }
 
   &:disabled {
@@ -1244,9 +1244,9 @@
     }
 
     &.active {
-      background: rgba(99, 102, 241, 0.18);
-      color: #A5B4FC;
-      border-color: rgba(99, 102, 241, 0.35);
+      background: rgba(37, 99, 235, 0.18);
+      color: #93c5fd;
+      border-color: rgba(37, 99, 235, 0.35);
     }
   }
 }

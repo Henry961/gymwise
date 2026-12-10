@@ -433,8 +433,8 @@ export class ClientDashboard implements OnInit, AfterViewInit, OnDestroy {
 
     // Gradient for client sessions
     const gradientPrimary = ctx.createLinearGradient(0, 0, 0, 240);
-    gradientPrimary.addColorStop(0, 'rgba(129, 140, 248, 0.45)');
-    gradientPrimary.addColorStop(1, 'rgba(99, 102, 241, 0.0)');
+    gradientPrimary.addColorStop(0, 'rgba(37, 99, 235, 0.45)');
+    gradientPrimary.addColorStop(1, 'rgba(0, 20, 255, 0.0)');
 
     const trend = this.clientOverview()?.attendanceTrend;
     const labels = trend?.labels?.length ? trend.labels : ['Semana 1', 'Semana 2', 'Semana 3', 'Semana 4'];
@@ -449,10 +449,10 @@ export class ClientDashboard implements OnInit, AfterViewInit, OnDestroy {
           {
             label: 'Días Entrenados',
             data: sessions,
-            borderColor: '#818CF8',
+            borderColor: '#3B82F6',
             backgroundColor: gradientPrimary,
             borderWidth: 3,
-            pointBackgroundColor: '#818CF8',
+            pointBackgroundColor: '#3B82F6',
             pointBorderColor: '#FFFFFF',
             pointBorderWidth: 2,
             pointRadius: 5,

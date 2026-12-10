@@ -60,10 +60,10 @@
     }
 
     &.active {
-      color: #818cf8;
+      color: #60a5fa;
 
       .nav-icon {
-        color: #818cf8;
+        color: #60a5fa;
         transform: translateY(-1px);
       }
     }
@@ -84,8 +84,8 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        background: linear-gradient(135deg, #6366f1 0%, #ec4899 100%);
-        box-shadow: 0 6px 18px rgba(99, 102, 241, 0.5), 0 0 0 4px rgba(11, 15, 25, 0.95);
+        background: linear-gradient(135deg, #2563eb 0%, #38bdf8 100%);
+        box-shadow: 0 6px 18px rgba(37, 99, 235, 0.5), 0 0 0 4px rgba(11, 15, 25, 0.95);
         margin-bottom: 0.1rem;
 
         .nav-icon {

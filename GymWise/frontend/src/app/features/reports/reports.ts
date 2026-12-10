@@ -945,7 +945,7 @@ export class Reports implements OnInit {
             margin-bottom: 2px;
           }
           .brand-col h1 span {
-            color: #4f46e5;
+            color: #0014ff;
           }
           .brand-tagline {
             font-size: 8pt;
@@ -963,7 +963,7 @@ export class Reports implements OnInit {
           .meta-title {
             font-size: 8.5pt;
             font-weight: 800;
-            color: #4f46e5;
+            color: #0014ff;
             text-transform: uppercase;
             letter-spacing: 0.5px;
             border-bottom: 1px solid #e2e8f0;
@@ -991,10 +991,10 @@ export class Reports implements OnInit {
             border: 1px solid #cbd5e1;
             border-radius: 6px;
             padding: 8px 12px;
-            border-left: 4px solid #4f46e5;
+            border-left: 4px solid #0014ff;
           }
           .kpi-card.emerald { border-left-color: #059669; }
-          .kpi-card.indigo  { border-left-color: #4f46e5; }
+          .kpi-card.indigo  { border-left-color: #0014ff; }
           .kpi-card.cyan    { border-left-color: #0284c7; }
           .kpi-card.amber   { border-left-color: #d97706; }
           .kpi-card.rose    { border-left-color: #dc2626; }
@@ -1249,7 +1249,7 @@ export class Reports implements OnInit {
       const r2 = sheet.getCell('A2');
       r2.value = 'REPORTE EJECUTIVO: INGRESOS Y TRANSACCIONES FINANCIERAS';
       r2.font = { name: 'Segoe UI', size: 10.5, bold: true, color: { argb: 'FFFFFFFF' } };
-      r2.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF4F46E5' } };
+      r2.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0014FF' } };
       r2.alignment = { horizontal: 'center', vertical: 'middle' };
       sheet.getRow(2).height = 24;
 
@@ -1308,7 +1308,7 @@ export class Reports implements OnInit {
 
       const kpiCards = [
         { top: 'A6', val: 'A7', fg: 'FFECFDF5', text: 'FF047857' },
-        { top: 'C6', val: 'C7', fg: 'FFEEF2FF', text: 'FF4338CA' },
+        { top: 'C6', val: 'C7', fg: 'FFEFF6FF', text: 'FF0014FF' },
         { top: 'F6', val: 'F7', fg: 'FFF0F9FF', text: 'FF0369A1' },
         { top: 'I6', val: 'I7', fg: 'FFFFFBEB', text: 'FFB45309' }
       ];
@@ -1458,7 +1458,7 @@ export class Reports implements OnInit {
       const r2 = sheet.getCell('A2');
       r2.value = 'REPORTE EJECUTIVO: ESTADO DE MEMBRESÍAS Y SOCIOS';
       r2.font = { name: 'Segoe UI', size: 10.5, bold: true, color: { argb: 'FFFFFFFF' } };
-      r2.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF4F46E5' } };
+      r2.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0014FF' } };
       r2.alignment = { horizontal: 'center', vertical: 'middle' };
       sheet.getRow(2).height = 24;
 
@@ -1507,7 +1507,7 @@ export class Reports implements OnInit {
       sheet.getCell('H7').value = data?.expiredCount || 0;
 
       const kpisMem = [
-        { top: 'A6', val: 'A7', fg: 'FFEEF2FF', text: 'FF4338CA' },
+        { top: 'A6', val: 'A7', fg: 'FFEFF6FF', text: 'FF0014FF' },
         { top: 'C6', val: 'C7', fg: 'FFECFDF5', text: 'FF047857' },
         { top: 'E6', val: 'E7', fg: 'FFFFFBEB', text: 'FFB45309' },
         { top: 'H6', val: 'H7', fg: 'FFFEF2F2', text: 'FFB91C1C' }
@@ -1662,7 +1662,7 @@ export class Reports implements OnInit {
       const r2 = sheet.getCell('A2');
       r2.value = 'REPORTE EJECUTIVO: ASISTENCIA Y OCUPACIÓN DE CLASES';
       r2.font = { name: 'Segoe UI', size: 10.5, bold: true, color: { argb: 'FFFFFFFF' } };
-      r2.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF4F46E5' } };
+      r2.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0014FF' } };
       r2.alignment = { horizontal: 'center', vertical: 'middle' };
       sheet.getRow(2).height = 24;
 
@@ -1712,7 +1712,7 @@ export class Reports implements OnInit {
       sheet.getCell('J7').value = data?.totalAbsences || 0;
 
       const kpisCls = [
-        { top: 'A6', val: 'A7', fg: 'FFEEF2FF', text: 'FF4338CA' },
+        { top: 'A6', val: 'A7', fg: 'FFEFF6FF', text: 'FF0014FF' },
         { top: 'D6', val: 'D7', fg: 'FFECFDF5', text: 'FF047857' },
         { top: 'G6', val: 'G7', fg: 'FFF0F9FF', text: 'FF0369A1' },
         { top: 'J6', val: 'J7', fg: 'FFFEF2F2', text: 'FFB91C1C' }
@@ -1869,7 +1869,7 @@ export class Reports implements OnInit {
       const r2 = sheet.getCell('A2');
       r2.value = 'REPORTE EJECUTIVO: DEMANDA DE ENTRENADORES VIP Y SESIONES 1 A 1 (1 HORA)';
       r2.font = { name: 'Segoe UI', size: 10.5, bold: true, color: { argb: 'FFFFFFFF' } };
-      r2.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF4F46E5' } };
+      r2.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0014FF' } };
       r2.alignment = { horizontal: 'center', vertical: 'middle' };
       sheet.getRow(2).height = 24;
 
@@ -1920,7 +1920,7 @@ export class Reports implements OnInit {
 
       const kpisVip = [
         { top: 'A6', val: 'A7', fg: 'FFECFDF5', text: 'FF047857' },
-        { top: 'C6', val: 'C7', fg: 'FFEEF2FF', text: 'FF4338CA' },
+        { top: 'C6', val: 'C7', fg: 'FFEFF6FF', text: 'FF0014FF' },
         { top: 'F6', val: 'F7', fg: 'FFF0F9FF', text: 'FF0369A1' },
         { top: 'I6', val: 'I7', fg: 'FFFFFBEB', text: 'FFB45309' }
       ];

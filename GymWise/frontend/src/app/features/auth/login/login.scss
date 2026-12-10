@@ -8,8 +8,8 @@
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
-  background: radial-gradient(circle at top right, rgba(99, 102, 241, 0.1) 0%, transparent 50%),
-              radial-gradient(circle at bottom left, rgba(236, 72, 153, 0.1) 0%, transparent 50%);
+  background: radial-gradient(circle at top right, rgba(37, 99, 235, 0.1) 0%, transparent 50%),
+              radial-gradient(circle at bottom left, rgba(56, 189, 248, 0.1) 0%, transparent 50%);
   background-color: var(--bg-main);
 }
 
@@ -53,9 +53,9 @@
     transition: all 0.2s ease;
 
     &.active {
-      background: linear-gradient(135deg, var(--accent-primary), #4f46e5);
+      background: linear-gradient(135deg, var(--accent-primary), #1d4ed8);
       color: #ffffff;
-      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35);
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
     }
   }
 }
@@ -106,7 +106,7 @@ input[type="date"] {
   transition: color 0.15s ease;
 
   &:hover {
-    color: #a5b4fc;
+    color: #93c5fd;
   }
 }
 
@@ -334,8 +334,8 @@ input[type="date"] {
     }
 
     &.admin:hover {
-      background: rgba(99, 102, 241, 0.2);
-      border-color: rgba(99, 102, 241, 0.5);
+      background: rgba(37, 99, 235, 0.2);
+      border-color: rgba(37, 99, 235, 0.5);
     }
 
     &.trainer:hover {
@@ -344,8 +344,8 @@ input[type="date"] {
     }
 
     &.client:hover {
-      background: rgba(236, 72, 153, 0.2);
-      border-color: rgba(236, 72, 153, 0.5);
+      background: rgba(56, 189, 248, 0.2);
+      border-color: rgba(56, 189, 248, 0.5);
     }
   }
 }

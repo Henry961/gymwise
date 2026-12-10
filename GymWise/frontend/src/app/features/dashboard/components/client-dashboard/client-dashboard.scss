@@ -70,7 +70,7 @@
     right: 15%;
     width: 280px;
     height: 180px;
-    background: radial-gradient(circle, rgba(99, 102, 241, 0.18) 0%, transparent 70%);
+    background: radial-gradient(circle, rgba(37, 99, 235, 0.18) 0%, transparent 70%);
     pointer-events: none;
   }
 
@@ -100,9 +100,9 @@
         gap: 0.4rem;
         padding: 0.35rem 0.9rem;
         border-radius: 9999px;
-        background: rgba(99, 102, 241, 0.14);
-        border: 1px solid rgba(129, 140, 248, 0.3);
-        color: #A5B4FC;
+        background: rgba(37, 99, 235, 0.14);
+        border: 1px solid rgba(96, 165, 250, 0.3);
+        color: #93c5fd;
         font-size: 0.8rem;
         font-weight: 700;
         text-transform: uppercase;
@@ -263,9 +263,9 @@
     }
 
     &.plan {
-      background: rgba(99, 102, 241, 0.15);
-      color: #818CF8;
-      border: 1px solid rgba(99, 102, 241, 0.25);
+      background: rgba(37, 99, 235, 0.15);
+      color: #60a5fa;
+      border: 1px solid rgba(37, 99, 235, 0.25);
     }
 
     &.training {
@@ -447,8 +447,8 @@
       }
 
       &.indigo {
-        color: #818CF8;
-        background: rgba(99, 102, 241, 0.12);
+        color: #60a5fa;
+        background: rgba(37, 99, 235, 0.12);
       }
 
       &.emerald {
@@ -510,7 +510,7 @@
     }
 
     &:hover {
-      color: #A5B4FC;
+      color: #93c5fd;
       transform: translateX(2px);
     }
   }
@@ -545,11 +545,11 @@
       width: 54px;
       height: 54px;
       border-radius: 50%;
-      background: linear-gradient(135deg, #6366F1 0%, #A855F7 100%);
+      background: linear-gradient(135deg, #2563eb 0%, #38bdf8 100%);
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
       border: 2px solid rgba(255, 255, 255, 0.15);
 
       .trainer-letter {
@@ -573,7 +573,7 @@
 
       .trainer-role-tag {
         font-size: 0.8rem;
-        color: #818CF8;
+        color: #60a5fa;
         font-weight: 600;
       }
 
@@ -586,7 +586,7 @@
 
   .next-session-highlight {
     background: linear-gradient(135deg, rgba(30, 41, 59, 0.5) 0%, rgba(15, 23, 42, 0.6) 100%);
-    border: 1px solid rgba(99, 102, 241, 0.25);
+    border: 1px solid rgba(37, 99, 235, 0.25);
     border-radius: 14px;
     padding: 1.2rem 1.35rem;
     display: flex;
@@ -603,7 +603,7 @@
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.05em;
-        color: #A5B4FC;
+        color: #93c5fd;
       }
 
       .today-pulse {
@@ -633,7 +633,7 @@
 
         span {
           font-size: 1.2rem;
-          color: #818CF8;
+          color: #60a5fa;
         }
 
         strong {
@@ -674,8 +674,8 @@
       width: 44px;
       height: 44px;
       border-radius: 12px;
-      background: rgba(99, 102, 241, 0.12);
-      color: #818CF8;
+      background: rgba(37, 99, 235, 0.12);
+      color: #60a5fa;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -845,8 +845,8 @@
         border-radius: 50%;
 
         &.purple {
-          background: #818CF8;
-          box-shadow: 0 0 6px #818CF8;
+          background: #60a5fa;
+          box-shadow: 0 0 6px #60a5fa;
         }
 
         &.green {
@@ -944,17 +944,17 @@
         .btn-enroll-quick {
           padding: 0.45rem 1rem;
           border-radius: 10px;
-          background: rgba(99, 102, 241, 0.15);
-          border: 1px solid rgba(99, 102, 241, 0.3);
-          color: #A5B4FC;
+          background: rgba(37, 99, 235, 0.15);
+          border: 1px solid rgba(37, 99, 235, 0.3);
+          color: #93c5fd;
           font-size: 0.8rem;
           font-weight: 600;
           transition: all 0.15s ease;
 
           &:hover {
-            background: #6366F1;
+            background: #2563eb;
             color: #FFFFFF;
-            box-shadow: 0 0 12px rgba(99, 102, 241, 0.4);
+            box-shadow: 0 0 12px rgba(37, 99, 235, 0.4);
           }
         }
       }
@@ -973,7 +973,7 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  background: linear-gradient(135deg, #1E1B4B 0%, #0F172A 60%, #1E293B 100%);
+  background: linear-gradient(135deg, #090f24 0%, #0F172A 60%, #1E293B 100%);
   border: 1px solid rgba(255, 255, 255, 0.15);
   box-shadow: 0 14px 34px -8px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.2);
   overflow: hidden;
@@ -981,7 +981,7 @@
 
   &:hover {
     transform: translateY(-4px) scale(1.01);
-    box-shadow: 0 20px 40px -10px rgba(99, 102, 241, 0.4);
+    box-shadow: 0 20px 40px -10px rgba(37, 99, 235, 0.4);
   }
 
   /* VIP Pass Metallic Sheen */
@@ -1023,7 +1023,7 @@
 
       .pass-logo-icon {
         font-size: 1.5rem;
-        color: #818CF8;
+        color: #60a5fa;
       }
 
       .pass-logo-text {
@@ -1042,9 +1042,9 @@
       letter-spacing: 0.06em;
       padding: 0.25rem 0.65rem;
       border-radius: 6px;
-      background: rgba(99, 102, 241, 0.25);
-      border: 1px solid rgba(129, 140, 248, 0.4);
-      color: #C7D2FE;
+      background: rgba(37, 99, 235, 0.25);
+      border: 1px solid rgba(96, 165, 250, 0.4);
+      color: #bfdbfe;
     }
   }
 
@@ -1199,8 +1199,8 @@
         flex-shrink: 0;
 
         &.purple {
-          background: rgba(168, 85, 247, 0.15);
-          color: #C084FC;
+          background: rgba(56, 189, 248, 0.15);
+          color: #60a5fa;
         }
 
         &.blue {
@@ -1671,9 +1671,9 @@
   gap: 0.35rem;
   padding: 0.35rem 0.75rem;
   border-radius: 8px;
-  background: rgba(99, 102, 241, 0.16);
-  border: 1px solid rgba(129, 140, 248, 0.35);
-  color: #A5B4FC;
+  background: rgba(37, 99, 235, 0.16);
+  border: 1px solid rgba(96, 165, 250, 0.35);
+  color: #93c5fd;
   font-size: 0.76rem;
   font-weight: 600;
   cursor: pointer;
@@ -1684,7 +1684,7 @@
   }
 
   &:hover {
-    background: rgba(99, 102, 241, 0.28);
+    background: rgba(37, 99, 235, 0.28);
     color: #FFFFFF;
   }
 }
@@ -1773,18 +1773,18 @@
   gap: 0.45rem;
   padding: 0.65rem 1.25rem;
   border-radius: 10px;
-  background: linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%);
+  background: linear-gradient(135deg, #2563eb 0%, #0ea5e9 100%);
   border: 1px solid rgba(167, 139, 250, 0.4);
   color: #FFFFFF;
   font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 
   &:hover:not(:disabled) {
     transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(99, 102, 241, 0.5);
+    box-shadow: 0 6px 20px rgba(37, 99, 235, 0.5);
   }
 
   &:disabled {
@@ -1841,7 +1841,7 @@
       color-scheme: dark;
 
       &:focus {
-        border-color: #6366F1;
+        border-color: #2563eb;
       }
 
       option {
@@ -1880,9 +1880,9 @@
     transition: all 0.2s ease;
 
     &.selected {
-      background: rgba(99, 102, 241, 0.14);
-      border-color: #818CF8;
-      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.25);
+      background: rgba(37, 99, 235, 0.14);
+      border-color: #60a5fa;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
     }
 
     .plan-top {
@@ -1898,11 +1898,11 @@
         padding: 0.2rem 0.55rem;
         border-radius: 999px;
         background: rgba(255, 255, 255, 0.08);
-        color: #A5B4FC;
+        color: #93c5fd;
       }
 
       .check-icon {
-        color: #818CF8;
+        color: #60a5fa;
         font-size: 1.2rem;
       }
     }
@@ -2093,7 +2093,7 @@
   margin: 0 auto 0.85rem;
   padding: 1rem 1.25rem;
   border-radius: 14px;
-  background: linear-gradient(135deg, #1e1b4b 0%, #4338ca 55%, #db2777 100%);
+  background: linear-gradient(135deg, #090c12 0%, #0014ff 55%, #0284c7 100%);
   color: #fff;
   display: flex;
   flex-direction: column;
@@ -2144,9 +2144,9 @@
   color: #94a3b8;
 
   button {
-    background: rgba(99, 102, 241, 0.16);
-    border: 1px solid rgba(99, 102, 241, 0.4);
-    color: #c7d2fe;
+    background: rgba(37, 99, 235, 0.16);
+    border: 1px solid rgba(37, 99, 235, 0.4);
+    color: #bfdbfe;
     padding: 0.25rem 0.65rem;
     border-radius: 6px;
     font-size: 0.73rem;

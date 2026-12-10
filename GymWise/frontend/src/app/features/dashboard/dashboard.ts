@@ -125,12 +125,12 @@ export class Dashboard implements OnInit, AfterViewInit, OnDestroy {
     if (!ctx) return;
 
     const gradientPrimary = ctx.createLinearGradient(0, 0, 0, 300);
-    gradientPrimary.addColorStop(0, 'rgba(56, 189, 248, 0.4)');
-    gradientPrimary.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
+    gradientPrimary.addColorStop(0, 'rgba(37, 99, 235, 0.45)');
+    gradientPrimary.addColorStop(1, 'rgba(0, 20, 255, 0.0)');
 
     const gradientSecondary = ctx.createLinearGradient(0, 0, 0, 300);
-    gradientSecondary.addColorStop(0, 'rgba(232, 121, 249, 0.4)');
-    gradientSecondary.addColorStop(1, 'rgba(232, 121, 249, 0.0)');
+    gradientSecondary.addColorStop(0, 'rgba(56, 189, 248, 0.4)');
+    gradientSecondary.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
 
     const currentTrend = this.overview()?.attendanceTrend;
 
@@ -163,13 +163,13 @@ export class Dashboard implements OnInit, AfterViewInit, OnDestroy {
           {
             label: 'Asistencia General',
             data: generalData,
-            borderColor: '#38bdf8',
+            borderColor: '#3B82F6',
             backgroundColor: gradientPrimary,
             borderWidth: 2,
-            pointBackgroundColor: '#38bdf8',
+            pointBackgroundColor: '#3B82F6',
             pointBorderColor: '#fff',
             pointHoverBackgroundColor: '#fff',
-            pointHoverBorderColor: '#38bdf8',
+            pointHoverBorderColor: '#3B82F6',
             pointRadius: 4,
             pointHoverRadius: 6,
             fill: true,
@@ -178,13 +178,13 @@ export class Dashboard implements OnInit, AfterViewInit, OnDestroy {
           {
             label: 'Asistencia a Clases',
             data: classesData,
-            borderColor: '#e879f9',
+            borderColor: '#38BDF8',
             backgroundColor: gradientSecondary,
             borderWidth: 2,
-            pointBackgroundColor: '#e879f9',
+            pointBackgroundColor: '#38BDF8',
             pointBorderColor: '#fff',
             pointHoverBackgroundColor: '#fff',
-            pointHoverBorderColor: '#e879f9',
+            pointHoverBorderColor: '#38BDF8',
             pointRadius: 4,
             pointHoverRadius: 6,
             fill: true,
