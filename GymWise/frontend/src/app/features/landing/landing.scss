@@ -164,18 +164,89 @@
       .image-glow {
         position: absolute;
         inset: -2rem;
-        background: radial-gradient(circle, rgba(56, 189, 248, 0.3) 0%, rgba(56, 189, 248, 0.2) 40%, transparent 70%);
+        background: radial-gradient(circle, rgba(0, 20, 255, 0.34) 0%, rgba(56, 189, 248, 0.18) 45%, transparent 72%);
         z-index: 0;
       }
-      .hero-image {
-        width: 100%;
-        max-width: 500px;
-        border-radius: 24px;
-        box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.5);
+      .hero-showcase-card {
+        position: relative;
         z-index: 1;
+        width: 100%;
+        max-width: 480px;
+        background: rgba(17, 22, 34, 0.9);
+        border: 1px solid rgba(56, 189, 248, 0.24);
+        border-radius: 22px;
+        padding: 0.75rem;
+        box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.65);
+        backdrop-filter: blur(12px);
+      }
+      .hero-image-frame {
+        position: relative;
+        overflow: hidden;
+        border-radius: 16px;
         border: 1px solid rgba(255, 255, 255, 0.1);
+      }
+      .hero-image {
+        display: block;
+        width: 100%;
+        aspect-ratio: 1 / 1;
         object-fit: cover;
-        aspect-ratio: 4/5;
+        object-position: center;
+      }
+      .hero-location-badge {
+        position: absolute;
+        top: 0.75rem;
+        right: 0.75rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        padding: 0.32rem 0.7rem;
+        border-radius: 999px;
+        background: rgba(11, 15, 25, 0.82);
+        border: 1px solid rgba(56, 189, 248, 0.35);
+        color: #f8fafc;
+        font-size: 0.74rem;
+        font-weight: 600;
+        backdrop-filter: blur(8px);
+
+        .material-symbols-outlined {
+          font-size: 0.92rem;
+          color: #38bdf8;
+        }
+      }
+      .hero-contact-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        margin-top: 0.75rem;
+
+        .contact-pill {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.35rem;
+          padding: 0.42rem 0.72rem;
+          border-radius: 999px;
+          background: rgba(255, 255, 255, 0.04);
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          color: #cbd5e1;
+          font-size: 0.78rem;
+          font-weight: 600;
+          text-decoration: none;
+          transition: all 0.2s ease;
+
+          .material-symbols-outlined {
+            font-size: 0.98rem;
+            color: #60a5fa;
+          }
+
+          &:hover {
+            background: rgba(37, 99, 235, 0.18);
+            border-color: rgba(56, 189, 248, 0.48);
+            color: #ffffff;
+            transform: translateY(-1px);
+          }
+        }
       }
     }
   }
@@ -284,6 +355,26 @@
   padding: 3rem 0;
   color: var(--text-muted);
   border-top: 1px solid var(--border-color);
+
+  .footer-contact {
+    margin-bottom: 0.65rem;
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+
+    a {
+      color: #60a5fa;
+      text-decoration: none;
+      transition: color 0.15s ease;
+
+      &:hover {
+        color: #ffffff;
+      }
+    }
+  }
 }
 /* Modal and Login Form Styles */
 .modal-overlay {
@@ -720,12 +811,13 @@
     }
 
     .hero-right {
-      max-width: 420px;
+      width: 100%;
+      max-width: 440px;
       margin: 0 auto;
 
       .hero-image {
-        aspect-ratio: 16/10;
-        max-height: 300px;
+        aspect-ratio: 1 / 1;
+        max-height: none;
         object-fit: cover;
       }
     }
@@ -859,11 +951,29 @@
       }
 
       .hero-right {
-        max-width: 340px;
+        max-width: 360px;
+
+        .hero-showcase-card {
+          padding: 0.55rem;
+          border-radius: 18px;
+        }
+
+        .hero-image-frame {
+          border-radius: 13px;
+        }
 
         .hero-image {
-          border-radius: 16px;
-          max-height: 240px;
+          aspect-ratio: 1 / 1;
+          max-height: none;
+        }
+
+        .hero-contact-bar {
+          gap: 0.4rem;
+
+          .contact-pill {
+            font-size: 0.74rem;
+            padding: 0.36rem 0.6rem;
+          }
         }
 
         .image-glow {
@@ -953,10 +1063,10 @@
     }
 
     .hero-right {
-      max-width: 290px;
+      max-width: 100%;
 
       .hero-image {
-        max-height: 200px;
+        max-height: none;
       }
     }
   }
