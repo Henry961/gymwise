@@ -16,6 +16,21 @@ public class DietPlanService {
     }
 
     public DietPlan save(DietPlan dietplan) {
+        if (dietplan == null || dietplan.getUserId() == null) {
+            throw new IllegalArgumentException("El socio del plan nutricional es obligatorio.");
+        }
+        if (dietplan.getCaloriesTarget() == null || dietplan.getCaloriesTarget() <= 0 || dietplan.getCaloriesTarget() > 15000) {
+            throw new IllegalArgumentException("El objetivo calórico debe estar entre 1 y 15000 kcal.");
+        }
+        if (dietplan.getProteinTarget() != null && dietplan.getProteinTarget() < 0) {
+            throw new IllegalArgumentException("El objetivo de proteína no puede ser negativo.");
+        }
+        if (dietplan.getFatTarget() != null && dietplan.getFatTarget() < 0) {
+            throw new IllegalArgumentException("El objetivo de grasas no puede ser negativo.");
+        }
+        if (dietplan.getDateCreated() == null) {
+            dietplan.setDateCreated(java.time.LocalDateTime.now(java.time.ZoneId.of("America/Bogota")));
+        }
         return repository.save(dietplan);
     }
 

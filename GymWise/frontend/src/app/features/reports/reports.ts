@@ -18,6 +18,7 @@ import {
 import { AuthService } from '../../core/services/auth.service';
 import { UserService } from '../../core/services/user.service';
 import { PlatformService } from '../../core/services/platform.service';
+import { extractApiError } from '../../core/utils/validation.utils';
 import { UserProfile } from '../../core/models/user-profile.model';
 import * as ExcelJS from 'exceljs';
 
@@ -174,7 +175,7 @@ export class Reports implements OnInit {
           this.loading.set(false);
         },
         error: (err) => {
-          this.errorMessage.set('Error al cargar reporte financiero: ' + (err.error?.message || err.message));
+          this.errorMessage.set('Error al cargar reporte financiero: ' + extractApiError(err, 'Intenta nuevamente.'));
           this.loading.set(false);
         }
       });
@@ -185,7 +186,7 @@ export class Reports implements OnInit {
           this.loading.set(false);
         },
         error: (err) => {
-          this.errorMessage.set('Error al cargar reporte de membresías: ' + (err.error?.message || err.message));
+          this.errorMessage.set('Error al cargar reporte de membresías: ' + extractApiError(err, 'Intenta nuevamente.'));
           this.loading.set(false);
         }
       });
@@ -196,7 +197,7 @@ export class Reports implements OnInit {
           this.loading.set(false);
         },
         error: (err) => {
-          this.errorMessage.set('Error al cargar reporte de clases: ' + (err.error?.message || err.message));
+          this.errorMessage.set('Error al cargar reporte de clases: ' + extractApiError(err, 'Intenta nuevamente.'));
           this.loading.set(false);
         }
       });
@@ -207,7 +208,7 @@ export class Reports implements OnInit {
           this.loading.set(false);
         },
         error: (err) => {
-          this.errorMessage.set('Error al cargar reporte de entrenadores VIP: ' + (err.error?.message || err.message));
+          this.errorMessage.set('Error al cargar reporte de entrenadores VIP: ' + extractApiError(err, 'Intenta nuevamente.'));
           this.loading.set(false);
         }
       });
@@ -334,6 +335,13 @@ export class Reports implements OnInit {
       this.scheduleErr.set('Por favor completa todos los campos obligatorios.');
       return;
     }
+    const todayLocal = new Date();
+    const todayStr = `${todayLocal.getFullYear()}-${String(todayLocal.getMonth() + 1).padStart(2, '0')}-${String(todayLocal.getDate()).padStart(2, '0')}`;
+    if (this.scheduleForm.sessionDate < todayStr) {
+      this.scheduleErr.set('No puedes agendar una sesión VIP en una fecha pasada.');
+      return;
+    }
+
     this.scheduleSubmitting.set(true);
     this.scheduleErr.set('');
     this.scheduleMsg.set('');
@@ -357,7 +365,7 @@ export class Reports implements OnInit {
       },
       error: (err) => {
         this.scheduleSubmitting.set(false);
-        this.scheduleErr.set('Error al agendar sesión: ' + (err.error?.message || err.message));
+        this.scheduleErr.set(extractApiError(err, 'Error al agendar la sesión VIP.'));
       }
     });
   }
@@ -369,6 +377,7 @@ export class Reports implements OnInit {
       },
       error: (err) => {
         console.error('Error assigning trainer', err);
+        this.errorMessage.set(extractApiError(err, 'No se pudo asignar el entrenador.'));
       }
     });
   }

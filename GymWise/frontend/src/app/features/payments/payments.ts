@@ -350,7 +350,10 @@ export class Payments implements OnInit {
   }
 
   confirmCashPayment(): void {
-    if (!this.cashForm.userId || this.cashForm.amount <= 0) return;
+    if (!this.cashForm.userId || this.cashForm.amount <= 0) {
+      alert('Selecciona un socio y un monto mayor a cero.');
+      return;
+    }
 
     this.isSubmitting.set(true);
     const command: CashPaymentCommand = {
@@ -372,7 +375,7 @@ export class Payments implements OnInit {
       error: (err) => {
         console.error('Error recording cash payment', err);
         this.isSubmitting.set(false);
-        alert('Error al registrar el pago en caja. Intente nuevamente.');
+        alert('Error al registrar el pago en caja: ' + extractApiError(err, 'Intente nuevamente.'));
       }
     });
   }
@@ -509,7 +512,14 @@ export class Payments implements OnInit {
   }
 
   generateOnlineLink(): void {
-    if (!this.onlineForm.userId || this.onlineForm.amount <= 0) return;
+    if (!this.onlineForm.userId || this.onlineForm.amount <= 0) {
+      alert('Selecciona un plan y monto mayor a cero.');
+      return;
+    }
+    if (!(this.onlineForm.customerEmail || '').trim().includes('@')) {
+      alert('Ingresa un correo electrónico válido para generar el enlace de cobro.');
+      return;
+    }
 
     this.isSubmitting.set(true);
     const command: PaymentOrderCommand = {
@@ -537,7 +547,7 @@ export class Payments implements OnInit {
       error: (err) => {
         console.error('Error generating checkout link', err);
         this.isSubmitting.set(false);
-        alert('No se pudo generar el enlace de pago con la pasarela.');
+        alert('No se pudo generar el enlace de pago: ' + extractApiError(err, 'Verifica los datos e intenta nuevamente.'));
       }
     });
   }

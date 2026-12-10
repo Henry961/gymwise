@@ -1,16 +1,28 @@
 package com.nigma.gymwise.GymWise;
 
 import com.nigma.gymwise.GymWise.application.DashboardService;
+import com.nigma.gymwise.GymWise.application.DietMealService;
+import com.nigma.gymwise.GymWise.application.DietPlanService;
+import com.nigma.gymwise.GymWise.application.FeedbackService;
 import com.nigma.gymwise.GymWise.application.GymClassManagementService;
 import com.nigma.gymwise.GymWise.application.MachineMaintenanceService;
 import com.nigma.gymwise.GymWise.application.RegistrationService;
 import com.nigma.gymwise.GymWise.application.UploadFile;
+import com.nigma.gymwise.GymWise.application.UserMeasuresService;
 import com.nigma.gymwise.GymWise.application.UserService;
 import com.nigma.gymwise.GymWise.application.VipSessionService;
 import com.nigma.gymwise.GymWise.application.payment.PaymentOrchestrationService;
+import com.nigma.gymwise.GymWise.domain.model.DietMeal;
+import com.nigma.gymwise.GymWise.domain.model.DietPlan;
 import com.nigma.gymwise.GymWise.domain.model.ExerciseMachine;
+import com.nigma.gymwise.GymWise.domain.model.Feedback;
+import com.nigma.gymwise.GymWise.domain.model.UserMeasuresBody;
 import com.nigma.gymwise.GymWise.domain.model.UserProfile;
+import com.nigma.gymwise.GymWise.domain.port.IDietMealRepository;
+import com.nigma.gymwise.GymWise.domain.port.IDietPlanRepository;
 import com.nigma.gymwise.GymWise.domain.port.IExerciseMachineRepository;
+import com.nigma.gymwise.GymWise.domain.port.IFeedbackRepository;
+import com.nigma.gymwise.GymWise.domain.port.IUserMeasuresRepository;
 import com.nigma.gymwise.GymWise.domain.port.IUserRepository;
 import com.nigma.gymwise.GymWise.infrastructure.adapter.*;
 import com.nigma.gymwise.GymWise.infrastructure.dto.report.CreateVipSessionDTO;
@@ -26,6 +38,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -64,6 +77,10 @@ class BusinessValidationTests {
     @Mock private IUserRepository userRepository;
     @Mock private BCryptPasswordEncoder passwordEncoder;
     @Mock private IExerciseMachineRepository machineRepository;
+    @Mock private IFeedbackRepository feedbackRepository;
+    @Mock private IDietPlanRepository dietPlanRepository;
+    @Mock private IDietMealRepository dietMealRepository;
+    @Mock private IUserMeasuresRepository measuresRepository;
 
     private UserProfileEntity trainerEntity(Integer id) {
         UserProfileEntity u = new UserProfileEntity();
@@ -78,7 +95,7 @@ class BusinessValidationTests {
     @DisplayName("Clases: Rechaza programar dos clases cruzadas para el mismo instructor a la misma hora")
     void shouldRejectOverlappingInstructorGroupClass() {
         GymClassManagementService service = new GymClassManagementService(
-                gymClassRepo, scheduleRepo, enrollmentRepo, userCrudRepo, vipSessionRepo, uploadFile);
+                gymClassRepo, scheduleRepo, enrollmentRepo, userCrudRepo, vipSessionRepo, membershipRepo, uploadFile);
 
         LocalDateTime start = LocalDate.now(COLOMBIA_ZONE).plusDays(2).atTime(8, 0);
         LocalDateTime end = start.plusHours(1);
@@ -99,7 +116,7 @@ class BusinessValidationTests {
     @DisplayName("Clases: Rechaza programar clase en una sala ya ocupada en el mismo horario")
     void shouldRejectOverlappingRoomGroupClass() {
         GymClassManagementService service = new GymClassManagementService(
-                gymClassRepo, scheduleRepo, enrollmentRepo, userCrudRepo, vipSessionRepo, uploadFile);
+                gymClassRepo, scheduleRepo, enrollmentRepo, userCrudRepo, vipSessionRepo, membershipRepo, uploadFile);
 
         LocalDateTime start = LocalDate.now(COLOMBIA_ZONE).plusDays(2).atTime(9, 0);
         LocalDateTime end = start.plusHours(1);
@@ -122,7 +139,7 @@ class BusinessValidationTests {
     @DisplayName("Cruce VIP vs Clase: Rechaza clase grupal si el instructor tiene sesión VIP agendada en ese horario")
     void shouldRejectGroupClassWhenInstructorHasVipSession() {
         GymClassManagementService service = new GymClassManagementService(
-                gymClassRepo, scheduleRepo, enrollmentRepo, userCrudRepo, vipSessionRepo, uploadFile);
+                gymClassRepo, scheduleRepo, enrollmentRepo, userCrudRepo, vipSessionRepo, membershipRepo, uploadFile);
 
         LocalDate targetDate = LocalDate.now(COLOMBIA_ZONE).plusDays(2);
         LocalDateTime start = targetDate.atTime(10, 0);
@@ -188,7 +205,7 @@ class BusinessValidationTests {
     @DisplayName("Inscripción: Rechaza inscribir a un socio en dos clases que se cruzan en horario")
     void shouldRejectStudentOverlappingClassEnrollment() {
         GymClassManagementService service = new GymClassManagementService(
-                gymClassRepo, scheduleRepo, enrollmentRepo, userCrudRepo, vipSessionRepo, uploadFile);
+                gymClassRepo, scheduleRepo, enrollmentRepo, userCrudRepo, vipSessionRepo, membershipRepo, uploadFile);
 
         LocalDateTime start = LocalDate.now(COLOMBIA_ZONE).plusDays(2).atTime(18, 0);
         LocalDateTime end = start.plusHours(1);
@@ -269,5 +286,51 @@ class BusinessValidationTests {
                 () -> dashboardService.registerCheckIn("1020456789", "admin@gymwise.com"));
         assertTrue(ex.getMessage().contains("VENCIDA"));
         verify(userRecordRepo, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Inscripción a Clases: Bloquea inscripción cuando la membresía del socio está vencida o inactiva")
+    void shouldRejectClassEnrollmentForExpiredMembership() {
+        GymClassManagementService service = new GymClassManagementService(
+                gymClassRepo, scheduleRepo, enrollmentRepo, userCrudRepo, vipSessionRepo, membershipRepo, uploadFile);
+
+        LocalDateTime start = LocalDate.now(COLOMBIA_ZONE).plusDays(2).atTime(18, 0);
+        LocalDateTime end = start.plusHours(1);
+        ClassScheduleEntity targetSchedule = new ClassScheduleEntity(50, 1, 5, start, end, "Sala Box", 20);
+
+        UserMembershipEntity expiredMbs = new UserMembershipEntity();
+        expiredMbs.setUserId(15);
+        expiredMbs.setActive(true);
+        expiredMbs.setExpirationDate(LocalDate.now(COLOMBIA_ZONE).minusDays(1));
+
+        when(scheduleRepo.findById(50)).thenReturn(Optional.of(targetSchedule));
+        when(userCrudRepo.existsById(15)).thenReturn(true);
+        when(membershipRepo.findByUserId(15)).thenReturn(Optional.of(expiredMbs));
+
+        IllegalStateException ex = assertThrows(IllegalStateException.class, () -> service.enrollUser(50, 15));
+        assertTrue(ex.getMessage().contains("VENCIDA"));
+        verify(enrollmentRepo, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Validación secundaria: Rechaza rating inválido, calorías negativas y medidas negativas")
+    void shouldValidateFeedbackDietAndMeasuresServices() {
+        FeedbackService feedbackService = new FeedbackService(feedbackRepository);
+        Feedback invalidRating = new Feedback(null, 1, 6, "Buena atención", null);
+        assertThrows(IllegalArgumentException.class, () -> feedbackService.save(invalidRating));
+
+        DietPlanService dietPlanService = new DietPlanService(dietPlanRepository);
+        DietPlan invalidCalories = new DietPlan(null, 1, 0, 100, 50, null);
+        assertThrows(IllegalArgumentException.class, () -> dietPlanService.save(invalidCalories));
+
+        UserMeasuresService measuresService = new UserMeasuresService(measuresRepository);
+        UserMeasuresBody invalidWeight = new UserMeasuresBody();
+        invalidWeight.setIdUser(1);
+        invalidWeight.setWeight(new BigDecimal("-5"));
+        assertThrows(IllegalArgumentException.class, () -> measuresService.save(invalidWeight));
+
+        DietMealService dietMealService = new DietMealService();
+        DietMeal missingName = new DietMeal(null, 1, "Almuerzo", "   ", 500, 40, 50, 15);
+        assertThrows(IllegalArgumentException.class, () -> dietMealService.create(missingName));
     }
 }

@@ -5,6 +5,7 @@ import { RouterModule } from '@angular/router';
 import { MaintenanceService } from '../../core/services/maintenance.service';
 import { MachineService } from '../../core/services/machine.service';
 import { AuthService } from '../../core/services/auth.service';
+import { extractApiError } from '../../core/utils/validation.utils';
 import { MachineMaintenance } from '../../core/models/maintenance.model';
 import { ExerciseMachine } from '../../core/models/machine.model';
 
@@ -287,9 +288,16 @@ export class Maintenance implements OnInit {
     this.reportSuccessMessage.set('');
 
     const formVal = this.reportForm.value;
+    const trimmedDesc = String(formVal.issueDescription || '').trim();
+    if (trimmedDesc.length < 5) {
+      this.submittingReport.set(false);
+      this.reportErrorMessage.set('La descripción de la falla debe tener al menos 5 caracteres.');
+      return;
+    }
+
     const alertData: Partial<MachineMaintenance> = {
       machineId: Number(formVal.machineId),
-      issueDescription: formVal.issueDescription.trim(),
+      issueDescription: trimmedDesc,
       priority: formVal.priority,
       status: 'REPORTED'
     };
@@ -306,7 +314,7 @@ export class Maintenance implements OnInit {
       error: (err) => {
         console.error('Error reporting alert:', err);
         this.submittingReport.set(false);
-        this.reportErrorMessage.set('No se pudo registrar la alerta. Por favor intenta de nuevo.');
+        this.reportErrorMessage.set(extractApiError(err, 'No se pudo registrar la alerta. Por favor intenta de nuevo.'));
       }
     });
   }
@@ -336,28 +344,29 @@ export class Maintenance implements OnInit {
       error: (err) => {
         console.error('Error resolving alert:', err);
         this.submittingResolve.set(false);
+        window.alert(extractApiError(err, 'No se pudo resolver la alerta.'));
       }
     });
   }
 
   // Update Status to In Progress
-  markInProgress(alert: MachineMaintenance): void {
-    if (!alert.id) return;
-    this.maintenanceService.updateStatus(alert.id, 'IN_PROGRESS').subscribe({
+  markInProgress(alertItem: MachineMaintenance): void {
+    if (!alertItem.id) return;
+    this.maintenanceService.updateStatus(alertItem.id, 'IN_PROGRESS').subscribe({
       next: () => this.loadAlerts(),
-      error: (err) => console.error('Error updating status:', err)
+      error: (err) => alert(extractApiError(err, 'No se pudo actualizar el estado de la alerta.'))
     });
   }
 
   // Delete Alert (Admin only)
-  deleteAlert(alert: MachineMaintenance): void {
-    if (!alert.id) return;
-    const confirmDelete = window.confirm(`¿Estás seguro de eliminar el reporte #${alert.id}?`);
+  deleteAlert(alertItem: MachineMaintenance): void {
+    if (!alertItem.id) return;
+    const confirmDelete = window.confirm(`¿Estás seguro de eliminar el reporte #${alertItem.id}?`);
     if (!confirmDelete) return;
 
-    this.maintenanceService.delete(alert.id).subscribe({
+    this.maintenanceService.delete(alertItem.id).subscribe({
       next: () => this.loadAlerts(),
-      error: (err) => console.error('Error deleting alert:', err)
+      error: (err) => alert(extractApiError(err, 'No se pudo eliminar el reporte.'))
     });
   }
 

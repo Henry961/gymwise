@@ -4,12 +4,14 @@ import com.nigma.gymwise.GymWise.infrastructure.adapter.IClassEnrollmentCrudRepo
 import com.nigma.gymwise.GymWise.infrastructure.adapter.IClassScheduleCrudRepository;
 import com.nigma.gymwise.GymWise.infrastructure.adapter.IGymClassCrudRepository;
 import com.nigma.gymwise.GymWise.infrastructure.adapter.IUserCrudRepository;
+import com.nigma.gymwise.GymWise.infrastructure.adapter.IUserMembershipCrudRepository;
 import com.nigma.gymwise.GymWise.infrastructure.adapter.IVipTrainingSessionCrudRepository;
 import com.nigma.gymwise.GymWise.infrastructure.dto.ClassEnrollmentDTO;
 import com.nigma.gymwise.GymWise.infrastructure.dto.ClassScheduleDTO;
 import com.nigma.gymwise.GymWise.infrastructure.entity.ClassEnrollmentEntity;
 import com.nigma.gymwise.GymWise.infrastructure.entity.ClassScheduleEntity;
 import com.nigma.gymwise.GymWise.infrastructure.entity.GymClassEntity;
+import com.nigma.gymwise.GymWise.infrastructure.entity.UserMembershipEntity;
 import com.nigma.gymwise.GymWise.infrastructure.entity.UserProfileEntity;
 import com.nigma.gymwise.GymWise.infrastructure.entity.VipTrainingSessionEntity;
 import org.springframework.stereotype.Service;
@@ -36,6 +38,7 @@ public class GymClassManagementService {
     private final IClassEnrollmentCrudRepository enrollmentRepo;
     private final IUserCrudRepository userRepo;
     private final IVipTrainingSessionCrudRepository vipSessionRepo;
+    private final IUserMembershipCrudRepository membershipRepo;
     private final UploadFile uploadFile;
 
     public GymClassManagementService(IGymClassCrudRepository gymClassRepo,
@@ -43,12 +46,14 @@ public class GymClassManagementService {
                                       IClassEnrollmentCrudRepository enrollmentRepo,
                                       IUserCrudRepository userRepo,
                                       IVipTrainingSessionCrudRepository vipSessionRepo,
+                                      IUserMembershipCrudRepository membershipRepo,
                                       UploadFile uploadFile) {
         this.gymClassRepo = gymClassRepo;
         this.scheduleRepo = scheduleRepo;
         this.enrollmentRepo = enrollmentRepo;
         this.userRepo = userRepo;
         this.vipSessionRepo = vipSessionRepo;
+        this.membershipRepo = membershipRepo;
         this.uploadFile = uploadFile;
     }
 
@@ -265,6 +270,17 @@ public class GymClassManagementService {
 
         if (!userRepo.existsById(userId)) {
             throw new IllegalArgumentException("El socio indicado no existe.");
+        }
+
+        if (membershipRepo != null) {
+            membershipRepo.findByUserId(userId).ifPresent(mbs -> {
+                if (Boolean.FALSE.equals(mbs.getActive())) {
+                    throw new IllegalStateException("No se puede inscribir al socio porque su membresía se encuentra INACTIVA. Debe renovar para reservar clases.");
+                }
+                if (mbs.getExpirationDate() != null && mbs.getExpirationDate().isBefore(LocalDate.now(COLOMBIA_ZONE))) {
+                    throw new IllegalStateException("No se puede inscribir al socio porque su membresía se encuentra VENCIDA. Debe renovar para reservar clases.");
+                }
+            });
         }
 
         LocalDateTime cutoff = schedule.getEndTime() != null ? schedule.getEndTime() : schedule.getStartTime();
