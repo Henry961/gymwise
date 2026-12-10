@@ -300,6 +300,7 @@ public class UserService {
     private final RestClient restClient;
     private final ObjectMapper objectMapper = JsonMapper.builder().findAndAddModules().build();
     private final Pattern numberPattern = Pattern.compile("\\d+(\\s*-\\s*\\d+)?");
+    private volatile java.time.Instant geminiCooldownUntil = java.time.Instant.EPOCH;
 
     @Value("${gemini.api.key}")
     private String apiKey;
@@ -380,8 +381,8 @@ public class UserService {
         this.iaRecommendationCrudRepository = iaRecommendationCrudRepository;
 
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
-        requestFactory.setConnectTimeout(Duration.ofMillis(5000));
-        requestFactory.setReadTimeout(Duration.ofMillis(25000));
+        requestFactory.setConnectTimeout(Duration.ofMillis(4000));
+        requestFactory.setReadTimeout(Duration.ofMillis(12000));
         this.restClient = RestClient.builder().requestFactory(requestFactory).build();
     }
 
@@ -459,12 +460,10 @@ public class UserService {
             log.error("Error guardando recomendación de IA en BD para usuario #{}: {}", userId, ex.getMessage(), ex);
         }
 
-        // 2. Enviar correo al socio con su rutina
-        try {
-            enviarEmail(email, plan, user);
-        } catch (Exception ex) {
-            log.error("Error enviando email con plan a {}: {}", email, ex.getMessage(), ex);
-        }
+        // 2. Enviar correo al socio con su rutina en segundo plano para no bloquear la respuesta HTTP (evita esperas por SMTP)
+        final WorkoutPlan asyncPlan = plan;
+        final UserProfile asyncUser = user;
+        Thread.ofVirtual().name("routine-mail-" + userId).start(() -> enviarEmail(email, asyncPlan, asyncUser));
 
         return plan;
     }
@@ -633,7 +632,12 @@ public class UserService {
             javaMailSender.send(mimeMessage);
             log.info("Email HTML de rutina enviado exitosamente a: {}", email);
         } catch (Exception ex) {
-            log.warn("No se pudo enviar email HTML a {}: {}. Intentando fallback a texto plano...", email, ex.getMessage());
+            String errMsg = ex.getMessage() != null ? ex.getMessage() : "";
+            if (errMsg.contains("Couldn't connect") || errMsg.contains("timed out") || errMsg.contains("MailConnectException")) {
+                log.warn("SMTP inaccesible al enviar rutina HTML a {} ({}). Omitiendo reintento en texto plano.", email, errMsg);
+                return;
+            }
+            log.warn("No se pudo enviar email HTML a {}: {}. Intentando fallback a texto plano...", email, errMsg);
             try {
                 SimpleMailMessage message = new SimpleMailMessage();
                 message.setTo(email);
@@ -642,7 +646,7 @@ public class UserService {
                 javaMailSender.send(message);
                 log.info("Email de rutina en texto plano enviado exitosamente a: {}", email);
             } catch (Exception innerEx) {
-                log.error("Fallo definitivo enviando email de rutina a {}: {}", email, innerEx.getMessage());
+                log.warn("No se pudo enviar email en texto plano a {}: {}", email, innerEx.getMessage());
             }
         }
     }
@@ -785,8 +789,12 @@ public class UserService {
             log.info("API Key de Gemini no configurada. Se activará el motor adaptativo de contingencia para {}", email);
             return null;
         }
+        if (java.time.Instant.now().isBefore(geminiCooldownUntil)) {
+            log.info("Gemini en cooldown temporal tras error no recuperable previo. Usando motor heurístico inmediato para {}.", email);
+            return null;
+        }
 
-        int maxRetries = 3;
+        int maxRetries = 2;
         for (int i = 0; i < maxRetries; i++) {
             try {
                 String rawResponse = enviarAGemini(prompt);
@@ -795,7 +803,8 @@ public class UserService {
                 log.warn("Intento {} de {} fallido para {}: {}", (i + 1), maxRetries, email, ex.getMessage());
                 String msg = ex.getMessage();
                 if (msg != null && (msg.contains("403") || msg.contains("401") || msg.contains("404"))) {
-                    log.error("Error no recuperable en llamada a Gemini ({}) para {}. Pasando a motor adaptativo.", msg, email);
+                    geminiCooldownUntil = java.time.Instant.now().plus(Duration.ofMinutes(10));
+                    log.error("Error no recuperable en llamada a Gemini ({}) para {}. Activando cooldown 10 min y pasando a motor adaptativo.", msg, email);
                     return null;
                 }
                 if (i == maxRetries - 1) {
@@ -803,7 +812,7 @@ public class UserService {
                     return null;
                 }
                 try {
-                    Thread.sleep(2000); // Pausa de 2 segundos antes de reintentar
+                    Thread.sleep(500);
                 } catch (InterruptedException ie) {
                     Thread.currentThread().interrupt();
                     return null;

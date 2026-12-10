@@ -1,4 +1,5 @@
 import { Component, OnInit, AfterViewInit, OnDestroy, ElementRef, ViewChild, inject, signal, effect } from '@angular/core';
+import { finalize, timeout } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule, Router } from '@angular/router';
@@ -231,6 +232,7 @@ export class ClientDashboard implements OnInit, AfterViewInit, OnDestroy {
   }
 
   saveBiometrics(generateRoutine: boolean) {
+    if (this.isSavingBiometrics() || this.isGeneratingAi()) return;
     const userId = this.clientOverview()?.userId || this.authService.getUserId();
     if (!userId) return;
 
@@ -254,23 +256,26 @@ export class ClientDashboard implements OnInit, AfterViewInit, OnDestroy {
       generateRoutine
     };
 
-    this.dashboardService.saveUserBiometrics(userId, payload).subscribe({
-      next: (res) => {
+    this.dashboardService.saveUserBiometrics(userId, payload).pipe(
+      timeout(35000),
+      finalize(() => {
         this.isSavingBiometrics.set(false);
         this.isGeneratingAi.set(false);
+      })
+    ).subscribe({
+      next: (res) => {
         this.showBiometricsModal.set(false);
         this.showFlashMessage('success', res.message || 'Datos biométricos actualizados.');
         this.loadClientData();
       },
       error: (err) => {
-        this.isSavingBiometrics.set(false);
-        this.isGeneratingAi.set(false);
-        this.showFlashMessage('error', extractApiError(err, 'No se pudieron guardar las medidas.'));
+        this.showFlashMessage('error', extractApiError(err, 'No se pudieron guardar las medidas o el servidor tardó demasiado.'));
       }
     });
   }
 
   triggerAiRoutineDirectly() {
+    if (this.isGeneratingAi() || this.isSavingBiometrics()) return;
     const bio = this.clientOverview()?.biometrics;
     if (!bio || !bio.weight) {
       this.openBiometricsModal();
@@ -292,15 +297,16 @@ export class ClientDashboard implements OnInit, AfterViewInit, OnDestroy {
       limitations: bio.limitations,
       dietaryRestrictions: bio.dietaryRestrictions,
       generateRoutine: true
-    }).subscribe({
+    }).pipe(
+      timeout(35000),
+      finalize(() => this.isGeneratingAi.set(false))
+    ).subscribe({
       next: (res) => {
-        this.isGeneratingAi.set(false);
         this.showFlashMessage('success', res.message || '¡Rutina de 4 semanas calibrada con IA exitosamente!');
         this.loadClientData();
       },
       error: (err) => {
-        this.isGeneratingAi.set(false);
-        this.showFlashMessage('error', err.error?.message || 'No se pudo generar la rutina con IA.');
+        this.showFlashMessage('error', extractApiError(err, 'No se pudo generar la rutina con IA.'));
       }
     });
   }
