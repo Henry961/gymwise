@@ -2,6 +2,7 @@
   display: block;
   min-height: 100vh;
   width: 100%;
+  color-scheme: dark;
   background: radial-gradient(circle at top right, rgba(99, 102, 241, 0.1) 0%, transparent 50%),
               radial-gradient(circle at bottom left, rgba(236, 72, 153, 0.1) 0%, transparent 50%);
   background-color: var(--bg-main);
@@ -76,9 +77,8 @@
       font-size: 4.5rem;
       line-height: 1.1;
       margin-bottom: 1.5rem;
-      background: linear-gradient(135deg, #fff 0%, #a5b4fc 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+      color: #f8fafc;
+      text-shadow: 0 4px 28px rgba(129, 140, 248, 0.35);
       font-weight: 800;
     }
     .hero-subtitle {
@@ -705,6 +705,11 @@
       max-width: 580px;
     }
 
+    .hero-cta-group {
+      justify-content: center;
+      width: 100%;
+    }
+
     .cta-btn {
       align-self: center;
     }
@@ -812,15 +817,27 @@
         padding: 0 0.5rem;
       }
 
-      .cta-btn {
+      .hero-cta-group {
         width: 100%;
-        max-width: 290px;
-        padding: 0.85rem 1.5rem;
-        font-size: 1rem;
-        margin-bottom: 1.5rem;
-        display: flex;
+        flex-direction: column;
         align-items: center;
         justify-content: center;
+        gap: 0.85rem;
+        margin-bottom: 1.75rem;
+
+        .cta-btn,
+        .app-hero-btn {
+          width: 100%;
+          max-width: 310px;
+          padding: 0.9rem 1.5rem;
+          font-size: 1rem;
+          margin: 0 auto;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          text-align: center;
+          box-sizing: border-box;
+        }
       }
 
       .social-proof {
@@ -928,7 +945,8 @@
       line-height: 1.45;
     }
 
-    .cta-btn {
+    .hero-cta-group .cta-btn,
+    .hero-cta-group .app-hero-btn {
       max-width: 100%;
     }
 
@@ -1042,14 +1060,11 @@
 
         .carousel-item-title {
           font-size: 1.4rem;
-          color: var(--text-primary);
+          color: #e0e7ff;
           margin: 0 0 0.5rem 0;
           font-weight: 700;
           letter-spacing: 0.5px;
           text-transform: capitalize;
-          background: linear-gradient(135deg, var(--text-primary) 0%, var(--accent-secondary) 100%);
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
         }
 
         .carousel-caption {
@@ -1225,10 +1240,11 @@
 
   h2 {
     font-size: 2.35rem;
+    line-height: 1.2;
     margin: 0;
-    background: linear-gradient(135deg, #ffffff 0%, #c7d2fe 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    font-weight: 800;
+    color: #f8fafc;
+    text-shadow: 0 2px 20px rgba(99, 102, 241, 0.38);
   }
 
   p {
@@ -1392,11 +1408,49 @@
 @media (max-width: 960px) {
   .mobile-app-card {
     grid-template-columns: 1fr;
-    padding: 1.85rem 1.35rem;
+    padding: 1.85rem 1.25rem;
     gap: 1.75rem;
   }
 
-  .mobile-app-info h2 {
-    font-size: 1.8rem;
+  .mobile-app-info {
+    align-items: center;
+    text-align: center;
+
+    .app-pill-tag {
+      margin: 0 auto;
+    }
+
+    h2 {
+      font-size: 1.85rem;
+      text-align: center;
+    }
+
+    .app-highlights {
+      width: 100%;
+      text-align: left;
+    }
+
+    .app-download-actions {
+      width: 100%;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.85rem;
+
+      .btn-apk-download,
+      .btn-pwa-install {
+        width: 100%;
+        max-width: 310px;
+        margin: 0 auto;
+        justify-content: center;
+        box-sizing: border-box;
+      }
+    }
+
+    .ios-install-note {
+      text-align: left;
+      width: 100%;
+      box-sizing: border-box;
+    }
   }
 }
